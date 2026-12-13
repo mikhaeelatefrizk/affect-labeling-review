@@ -1,6 +1,6 @@
-# `data/searches/` — pre-registered search strategy
+# `data/searches/` — written search strategy
 
-The pre-registered search strategy and its execution record.
+The written search strategy and its execution record.
 
 ## Year filter — the single most-asked question
 

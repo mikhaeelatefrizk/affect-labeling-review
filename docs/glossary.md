@@ -24,7 +24,7 @@ Terms are grouped by topic and listed alphabetically within each group.
 
 **GRADE.** Grading of Recommendations Assessment, Development and Evaluation. A framework for rating certainty in a body of evidence (high / moderate / low / very low).
 
-**Inter-rater agreement (Cohen's κ).** A statistic measuring agreement between two or more raters' classification decisions, corrected for chance agreement. κ ≥ 0.70 is a common threshold for "substantial agreement"; the pre-registered protocol required κ ≥ 0.70 for screening to proceed.
+**Inter-rater agreement (Cohen's κ).** A statistic measuring agreement between two or more raters' classification decisions, corrected for chance agreement. κ ≥ 0.70 is a common threshold for "substantial agreement"; the written protocol required κ ≥ 0.70 for screening to proceed.
 
 **PRISMA 2020.** Preferred Reporting Items for Systematic Reviews and Meta-Analyses, 2020 update. The reporting standard for systematic reviews. The 27-item checklist tells journals what a high-quality systematic review report must contain. See [`prisma/PRISMA_2020_checklist.md`](../prisma/PRISMA_2020_checklist.md).
 
@@ -108,7 +108,7 @@ Terms are grouped by topic and listed alphabetically within each group.
 
 **Concept DOI vs. version DOI.** Zenodo issues two DOIs per archived release: a concept DOI (e.g., 10.5281/zenodo.20109595) that always resolves to the latest version, and a version DOI (e.g., 10.5281/zenodo.20109596) that points at one specific version. Use the concept DOI in citations unless the version is load-bearing.
 
-**Derived corpus.** The set of records re-retrieved from PubMed today by re-running the pre-registered Boolean query via the NCBI E-utilities API. Distinct from the canonical 1,842 records originally retrieved across five databases (which were not preserved per-record).
+**Derived corpus.** The set of records re-retrieved from PubMed today by re-running the written Boolean query via the NCBI E-utilities API. Distinct from the canonical 1,842 records originally retrieved across five databases (which were not preserved per-record).
 
 **Derived screening log.** The derived corpus joined against the canonical-identifiable include list, with each row tagged `decision = "include"` or `decision = "unknown"`. This is the file ML researchers train on.
 

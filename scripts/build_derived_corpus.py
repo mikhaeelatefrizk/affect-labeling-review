@@ -1,26 +1,12 @@
-"""Re-derive the candidate corpus from PubMed using the pre-registered query.
+"""Refresh PubMed candidates using the query in the unregistered protocol.
 
-Calls the NCBI E-utilities API (ESearch + EFetch) with the Boolean query
-documented in `prereg/PROSPERO_preregistration.md`. Writes one row per
-retrieved PubMed record to `data/screening/derived_corpus.csv`.
-
-Honest disclosure:
-
-  - The original PRISMA flow records 1,842 records identified across five
-    databases (PubMed + PsycINFO + Web of Science + Scopus + Cochrane).
-    This script re-queries PubMed only, because PsycINFO/WoS/Scopus/Cochrane
-    require institutional or paid API access. PubMed alone covers the
-    majority of biomedical/psychology research and is the standard public
-    re-derivation target.
-  - Hit counts will differ from the canonical 1,842 because: (a) databases
-    other than PubMed are excluded, and (b) PubMed continues to be indexed
-    over time. This drift is expected and reported in QUALITY_REPORT.md.
-
-Provenance is embedded in the output: a header comment in the CSV records
-the exact query, retrieval date, and tool version.
+This optional network step cannot reconstruct the original five-database
+screening process. It leaves the checked-in snapshot untouched. Complete
+refreshes go to work/derived_corpus.csv and capped samples to
+work/derived_corpus.sample.csv. Both require all requested PMIDs.
 
 Usage:
-    python scripts/build_derived_corpus.py [--max N] [--api-key KEY]
+    python scripts/build_derived_corpus.py [--max N] [--batch N] [--retries N]
 
 Environment:
     NCBI_EMAIL          Required. Contact e-mail sent with every E-utilities
@@ -36,27 +22,21 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+import re
 import sys
+import tempfile
 import time
-import urllib.parse
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import requests
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-OUT_CSV = REPO_ROOT / "data" / "screening" / "derived_corpus.csv"
+FIELDS = ("record_id", "pmid", "doi", "title", "abstract", "year", "authors",
+          "journal", "source_database")
 
-# Canonical query from prereg/PROSPERO_preregistration.md §7. We submit the
-# query to PubMed exactly as written (no [All Fields] qualifier and no
-# explicit MeSH mapping), which lets PubMed apply its standard automatic
-# term mapping. Empirically this returns ~3,900 records in 2026, broader
-# than the original 1,842 figure (combined across 5 databases) because:
-#   1. PubMed has grown since the original search.
-#   2. Automatic term mapping expands "anxiety" and similar clinical
-#      terms via MeSH.
-# This drift is expected and reported in QUALITY_REPORT.md.
+# Query from prereg/PROSPERO_preregistration.md §7. No year restriction.
 PUBMED_QUERY = (
     '("affect labeling" OR "affect labelling" OR "putting feelings into words" '
     'OR "emotion naming" OR "emotion labeling" OR "emotion labelling" '
@@ -72,64 +52,94 @@ ESEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
 EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 
 TOOL_NAME = "affect-labeling-review"
-# NCBI asks for a contact address on every E-utilities call. It is read from
-# the environment so that the repository does not hard-code a personal e-mail
-# and so that re-runners identify themselves rather than the original author.
-EMAIL = os.environ.get("NCBI_EMAIL", "")
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.1.0"
 
 
-def esearch(query: str, retmax: int, api_key: str | None) -> tuple[int, str, str]:
-    params = {
-        "db": "pubmed",
-        "term": query,
-        "retmax": retmax,
-        "usehistory": "y",
-        "retmode": "json",
-        "tool": TOOL_NAME,
-        "email": EMAIL,
-    }
-    if api_key:
-        params["api_key"] = api_key
-    r = requests.get(ESEARCH_URL, params=params, timeout=60)
-    r.raise_for_status()
-    data = r.json()["esearchresult"]
-    return int(data["count"]), data["webenv"], data["querykey"]
+class RefreshError(Exception):
+    """A message safe to display without URLs, credentials or response bodies."""
 
 
-def efetch_batch(webenv: str, query_key: str, retstart: int, retmax: int,
-                 api_key: str | None) -> bytes:
-    params = {
-        "db": "pubmed",
-        "WebEnv": webenv,
-        "query_key": query_key,
-        "retstart": retstart,
-        "retmax": retmax,
-        "retmode": "xml",
-        "rettype": "abstract",
-        "tool": TOOL_NAME,
-        "email": EMAIL,
-    }
-    if api_key:
-        params["api_key"] = api_key
-    r = requests.get(EFETCH_URL, params=params, timeout=120)
-    r.raise_for_status()
-    return r.content
+def request(url: str, params: dict, retries: int) -> requests.Response:
+    """Keep credentials in the form body. Retry only transient failures."""
+    for attempt in range(retries + 1):
+        wait = 2 ** attempt
+        try:
+            response = requests.post(url, data=params, timeout=(10, 120), allow_redirects=False)
+        except (requests.Timeout, requests.ConnectionError):
+            reason = "connection failed or timed out"
+        except requests.RequestException:
+            raise RefreshError("request failed") from None
+        else:
+            if response.status_code == 200:
+                return response
+            reason = f"HTTP {response.status_code}"
+            if response.status_code not in (408, 429, 500, 502, 503, 504):
+                raise RefreshError(reason)
+            after = response.headers.get("Retry-After", "")
+            if after:
+                if not re.fullmatch(r"[0-9]{1,3}", after) or int(after) > 60:
+                    raise RefreshError(f"{reason}, retry later")
+                wait = max(wait, int(after))
+        if attempt == retries:
+            raise RefreshError(f"{reason} after {attempt + 1} attempt(s)")
+        print(f"Retrying in {wait}s ({reason}).", file=sys.stderr)
+        time.sleep(wait)
+
+
+def esearch(params: dict, limit: int, retries: int) -> tuple[int, str, str, list[str]]:
+    response = request(ESEARCH_URL, dict(params, term=PUBMED_QUERY, retmax=limit,
+                                        usehistory="y", retmode="json"), retries)
+    try:
+        data = response.json()["esearchresult"]
+        if data.get("error") or data.get("errorlist"):
+            raise RefreshError("PubMed reported a search error")
+        count = str(data["count"])
+        if not count.isascii() or not count.isdecimal() or int(count) == 0:
+            raise RefreshError("empty or invalid search count")
+        total = int(count)
+        history, key, ids = data["webenv"], data["querykey"], data["idlist"]
+        if not all(isinstance(x, str) and x.strip() for x in (history, key)):
+            raise RefreshError("missing PubMed history identifiers")
+        if (not isinstance(ids, list) or len(ids) != min(total, limit)
+                or not all(isinstance(x, str) and re.fullmatch(r"[1-9][0-9]*", x) for x in ids)
+                or len(set(ids)) != len(ids)):
+            raise RefreshError("search returned incomplete, duplicate or invalid PMIDs")
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise RefreshError("invalid search response") from None
+    return total, history, key, ids
 
 
 def parse_articles(xml_bytes: bytes) -> list[dict[str, str]]:
-    root = ET.fromstring(xml_bytes)
+    try:
+        root = ET.fromstring(xml_bytes)
+    except (ET.ParseError, LookupError, ValueError):
+        raise RefreshError("invalid XML response") from None
+    if root.tag != "PubmedArticleSet" or root.find(".//ERROR") is not None:
+        raise RefreshError("unexpected PubMed response")
     rows = []
-    for article in root.findall(".//PubmedArticle"):
-        pmid_el = article.find(".//MedlineCitation/PMID")
-        pmid = pmid_el.text if pmid_el is not None and pmid_el.text else ""
-
-        title_el = article.find(".//ArticleTitle")
+    for record in root:
+        if record.tag == "PubmedArticle":
+            citation = record.find("MedlineCitation")
+            article = record.find("MedlineCitation/Article")
+            id_path = "PubmedData/ArticleIdList/ArticleId"
+        elif record.tag == "PubmedBookArticle":
+            citation = article = record.find("BookDocument")
+            id_path = "PubmedBookData/ArticleIdList/ArticleId"
+        else:
+            raise RefreshError("unsupported PubMed record type")
+        if citation is None or article is None:
+            raise RefreshError("incomplete PubMed record")
+        pmid = citation.findtext("PMID", "").strip()
+        title_el = article.find("ArticleTitle")
+        if title_el is None:
+            title_el = article.find("Book/BookTitle")
         title = "".join(title_el.itertext()).strip() if title_el is not None else ""
+        if not re.fullmatch(r"[1-9][0-9]*", pmid) or not title:
+            raise RefreshError("missing or invalid PMID or title")
 
         # Abstract — concatenate all AbstractText elements (label + text)
         abstract_parts = []
-        for abs_el in article.findall(".//Abstract/AbstractText"):
+        for abs_el in article.findall("Abstract/AbstractText"):
             label = abs_el.get("Label")
             text = "".join(abs_el.itertext()).strip()
             if label:
@@ -140,7 +150,7 @@ def parse_articles(xml_bytes: bytes) -> list[dict[str, str]]:
 
         # Authors
         author_list = []
-        for au in article.findall(".//AuthorList/Author"):
+        for au in article.findall("AuthorList/Author"):
             last = au.findtext("LastName") or au.findtext("CollectiveName") or ""
             initials = au.findtext("Initials") or ""
             if last:
@@ -148,7 +158,7 @@ def parse_articles(xml_bytes: bytes) -> list[dict[str, str]]:
         authors = "; ".join(author_list)
 
         # Journal
-        journal = article.findtext(".//Journal/Title") or ""
+        journal = article.findtext("Journal/Title") or article.findtext("Book/BookTitle") or ""
 
         # Year (prefer ArticleDate, fall back to PubDate)
         year = ""
@@ -161,14 +171,19 @@ def parse_articles(xml_bytes: bytes) -> list[dict[str, str]]:
             medline_date = article.findtext(".//PubDate/MedlineDate") or ""
             if medline_date:
                 # e.g. "2007 Jan-Feb"
-                year = medline_date.split()[0][:4]
+                match = re.search(r"\b[0-9]{4}\b", medline_date)
+                year = match.group() if match else ""
+        if year and not (re.fullmatch(r"[0-9]{4}", year) and 1800 <= int(year) <= 2100):
+            raise RefreshError("invalid publication year")
 
         # DOI
         doi = ""
-        for ai in article.findall(".//ArticleIdList/ArticleId"):
+        for ai in record.findall(id_path) + article.findall("ArticleIdList/ArticleId"):
             if ai.get("IdType") == "doi" and ai.text:
                 doi = ai.text.strip()
                 break
+        if doi and not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi):
+            raise RefreshError("invalid DOI")
 
         rows.append({
             "record_id": f"pub-{pmid}",
@@ -184,78 +199,87 @@ def parse_articles(xml_bytes: bytes) -> list[dict[str, str]]:
     return rows
 
 
-def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Re-derive PubMed corpus.")
-    parser.add_argument("--max", type=int, default=10000, help="Max records to retrieve.")
-    parser.add_argument("--batch", type=int, default=200, help="EFetch batch size.")
-    parser.add_argument("--api-key", default=os.environ.get("NCBI_API_KEY"),
-                        help="NCBI API key (or set NCBI_API_KEY env var).")
-    args = parser.parse_args(argv[1:])
-
-    if not EMAIL.strip():
-        raise SystemExit(
-            "FAIL: NCBI_EMAIL is not set. NCBI E-utilities require a contact "
-            "e-mail with each request; export NCBI_EMAIL=you@example.org and "
-            "re-run (see scripts/README.md)."
-        )
-
-    delay = 0.12 if args.api_key else 0.34  # respect rate limits
-
-    print(f"[+] ESearch: query length {len(PUBMED_QUERY)} chars, retmax={args.max}")
-    try:
-        total, webenv, query_key = esearch(PUBMED_QUERY, args.max, args.api_key)
-    except requests.RequestException as e:
-        print(f"FAIL: ESearch network error: {e}")
-        return 2
-    except Exception as e:
-        print(f"FAIL: ESearch returned unexpected response: {e}")
-        return 2
-
-    print(f"[+] PubMed reports {total} matching records.")
-    fetch_n = min(total, args.max)
-    print(f"[+] EFetching {fetch_n} records in batches of {args.batch}...")
-
-    all_rows: list[dict[str, str]] = []
-    for retstart in range(0, fetch_n, args.batch):
+def write_refresh(rows: list[dict[str, str]], total: int) -> Path:
+    """Atomically replace only the relevant working copy after validation."""
+    folder = REPO_ROOT / "work"
+    if folder.resolve() != folder:
+        raise RefreshError("work directory must not redirect to another directory")
+    filename = "derived_corpus.csv" if len(rows) == total else "derived_corpus.sample.csv"
+    target = folder / filename
+    folder.mkdir(exist_ok=True)
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    with tempfile.NamedTemporaryFile(
+        dir=folder, mode="w", encoding="utf-8", newline="", delete=False
+    ) as output:
+        temp = Path(output.name)
         try:
-            xml_bytes = efetch_batch(webenv, query_key, retstart,
-                                      min(args.batch, fetch_n - retstart),
-                                      args.api_key)
-            batch_rows = parse_articles(xml_bytes)
-            all_rows.extend(batch_rows)
-            print(f"    fetched {retstart + len(batch_rows)}/{fetch_n}", flush=True)
-        except requests.RequestException as e:
-            print(f"    WARN: batch starting at {retstart} failed: {e}; retrying once after 5s")
-            time.sleep(5)
-            xml_bytes = efetch_batch(webenv, query_key, retstart,
-                                      min(args.batch, fetch_n - retstart),
-                                      args.api_key)
-            batch_rows = parse_articles(xml_bytes)
-            all_rows.extend(batch_rows)
-        time.sleep(delay)
+            output.write(f"# Generated by scripts/build_derived_corpus.py v{TOOL_VERSION} on {timestamp}.\n")
+            output.write(f"# PubMed reported {total} matching records; fetched {len(rows)}.\n")
+            output.write("# PubMed-only refresh. The original PRISMA flow covered five databases.\n")
+            output.write(f"# Query: {PUBMED_QUERY}\n")
+            writer = csv.DictWriter(output, fieldnames=FIELDS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+            output.flush()
+            os.fsync(output.fileno())
+            output.close()  # Windows requires the handle to close before replacement.
+            temp.replace(target)
+        finally:
+            output.close()
+            temp.unlink(missing_ok=True)
+    return target
 
-    OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = ["record_id", "pmid", "doi", "title", "abstract",
-                  "year", "authors", "journal", "source_database"]
-    with OUT_CSV.open("w", encoding="utf-8", newline="") as fh:
-        # Provenance header (CSV comments are non-standard; we use a sentinel row.)
-        provenance = (
-            f"# Generated by scripts/build_derived_corpus.py v{TOOL_VERSION} on "
-            f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}.\n"
-            f"# PubMed reported {total} matching records; fetched {len(all_rows)}.\n"
-            f"# Canonical PRISMA flow recorded 1842 database records (5 databases combined); "
-            f"this re-derivation queries PubMed only.\n"
-            f"# Query: {PUBMED_QUERY}\n"
-        )
-        fh.write(provenance)
-        writer = csv.DictWriter(fh, fieldnames=fieldnames)
-        writer.writeheader()
-        for row in all_rows:
-            writer.writerow(row)
 
-    print(f"[OK] Wrote {OUT_CSV.relative_to(REPO_ROOT)} ({len(all_rows)} records, "
-          f"{total} reported by PubMed)")
+def refresh(args: argparse.Namespace, email: str) -> int:
+    params = dict(db="pubmed", tool=TOOL_NAME, email=email)
+    if args.api_key:
+        params["api_key"] = args.api_key
+    total, history, key, ids = esearch(params, args.max, args.retries)
+    print(f"PubMed reported {total} matching records. Requesting {len(ids)}.")
+    rows = []
+    seen = set()
+    for start in range(0, len(ids), args.batch):
+        # Space out requests, including the first fetch following the search.
+        time.sleep(0.12 if args.api_key else 0.34)
+        size = min(args.batch, len(ids) - start)
+        response = request(EFETCH_URL, dict(params, WebEnv=history, query_key=key,
+                                             retstart=start, retmax=size, retmode="xml",
+                                             rettype="abstract"), args.retries)
+        batch = parse_articles(response.content)
+        pmids = {row["pmid"] for row in batch}
+        if len(batch) != size or len(pmids) != size or seen.intersection(pmids):
+            raise RefreshError(f"short, oversized or duplicate batch at offset {start}")
+        seen.update(pmids)
+        rows.extend(batch)
+        print(f"Fetched {len(rows)}/{len(ids)}.", flush=True)
+    if not rows or seen != set(ids):
+        raise RefreshError("retrieved PMIDs do not match search results")
+    path = write_refresh(rows, total)
+    print(f"[OK] Wrote {path.relative_to(REPO_ROOT)} ({len(rows)} of {total} records).")
     return 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Refresh PubMed candidates in work/.", allow_abbrev=False)
+    parser.add_argument("--max", type=int, default=10000,
+                        help="Record cap (1-10000). Capped samples go to derived_corpus.sample.csv.")
+    parser.add_argument("--batch", type=int, default=200, help="EFetch batch size (1-10000).")
+    parser.add_argument("--retries", type=int, default=2, help="Transient retries per request (0-5).")
+    parser.add_argument("--api-key", default=os.environ.get("NCBI_API_KEY"),
+                        help="Prefer NCBI_API_KEY to keep keys out of shell history.")
+    args = parser.parse_args(argv[1:])
+    if not (1 <= args.max <= 10000 and 1 <= args.batch <= 10000 and 0 <= args.retries <= 5):
+        parser.error("--max and --batch must be 1-10000 and --retries must be 0-5")
+    email = os.environ.get("NCBI_EMAIL", "").strip()
+    if not email:
+        parser.error("set NCBI_EMAIL to the contact address to send with each request")
+    try:
+        return refresh(args, email)
+    except RefreshError as exc:
+        print(f"FAIL: {exc}. No refresh saved.", file=sys.stderr)
+    except OSError:
+        print("FAIL: could not write the refresh in work/.", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

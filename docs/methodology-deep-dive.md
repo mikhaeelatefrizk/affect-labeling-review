@@ -26,7 +26,15 @@ I selected DL for the headline analysis because:
 - With *k* = 8, REML and DL produce nearly identical results in this dataset (verified in the development environment).
 - DL's slight downward bias on τ² makes the headline I² and prediction interval *narrower*, which is the conservative direction for claiming heterogeneity is high.
 
-Sensitivity check using REML and PM is mentioned in the pre-registration; numerical agreement is within 0.005 g-units.
+The implemented estimator is DerSimonian–Laird. The saved analysis provides no REML or Paule–Mandel comparison.
+
+### Intercept correction and influence
+
+The regression uses *g* divided by its standard error as the response and inverse standard error as the predictor. [SciPy’s linregress documentation](https://docs.scipy.org/doc/scipy-1.11.4/reference/generated/scipy.stats.linregress.html) identifies `pvalue` as the slope test. The earlier report incorrectly associated that value (.047) with the intercept. Dividing the intercept by `intercept_stderr` gives *t*(6) = −4.280 and a nominal two-sided *p* = .0052.
+
+The [Cochrane Handbook, chapter 13](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-13) cautions against this test for standardized mean differences and generally advises at least ten studies. The result is retained to document the correction. It cannot establish publication bias.
+
+The [whole-study sensitivity table](../meta-analysis/leave_one_study_out.csv) removes every comparison with the same study ID. Dropping Kircanski 2012 removes three rows. The resulting estimate is −0.388. This is a post hoc influence check. The main model still assumes independent contrasts.
 
 ---
 
@@ -73,7 +81,7 @@ A formal tabulated GRADE rating could be added in a future revision; this would 
 
 ## Why "single-coder" instead of "second coder"?
 
-The pre-registered protocol called for two independent reviewers (Section 19 of [`prereg/PROSPERO_preregistration.md`](../prereg/PROSPERO_preregistration.md)). In execution, screening and extraction were carried out by a single reviewer.
+The written protocol called for two independent reviewers (Section 19 of [`prereg/PROSPERO_preregistration.md`](../prereg/PROSPERO_preregistration.md)). In execution, screening and extraction were carried out by a single reviewer.
 
 This is documented as a deviation in three places: the PROSPERO file Section 19 and 20; the manuscript Limitations section; and `data/screening/README.md`. The honest framing is: the work was done well by one careful person; the inter-rater agreement statistic that the protocol intended to publish is therefore not available.
 
@@ -108,7 +116,7 @@ Two options were considered when the deviation became unavoidable:
 1. **Amend the protocol** to specify single-coder execution. This is what PROSPERO recommends for substantive deviations.
 2. **Document as a deviation** without amending. Honest about the gap between intent and execution.
 
-I chose (2) because the protocol-as-pre-registered captures *what was intended*, and the deviation note captures *what was done*. Amending would have washed out the gap. The deviation is documented in three places (see above).
+I chose (2) because the written protocol captures *what was intended*, and the deviation note captures *what was done*. Amending would have washed out the gap. The deviation is documented in three places (see above).
 
 ---
 

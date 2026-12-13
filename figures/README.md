@@ -17,15 +17,7 @@ PNG (200 DPI) for screen reading and quick GitHub previews. PDF for vector-quali
 
 ## Reproducibility note
 
-The committed PNGs and PDFs were generated with matplotlib 3.8.2 on Python 3.11. Re-running with the pinned environment produces byte-identical files. Re-running with newer matplotlib (e.g., 3.10.x) produces visually identical but byte-different files; this is expected and not a code error.
-
-Neither CI nor `make verify` byte-checks `figures/*.png` or `figures/*.pdf`: PDF timestamps and font rendering differ across matplotlib builds and platforms, so the bytes differ while the plotted content is identical. Both gate the same set of tabular outputs instead — `meta-analysis/*.csv`, `meta-analysis/*.txt`, `prisma/prisma_counts.txt`, `prisma/prisma_counts.csv`, `prisma/prisma_counts.derived.txt`, `data/screening/included_papers.csv`, `data/screening/all_references.csv` — which are the numerical inputs to every figure.
-
-## License
-
-CC-BY-4.0 (treated as part of the manuscript / scholarly content for licensing purposes). See [`LICENSE-MANUSCRIPT`](../LICENSE-MANUSCRIPT).
-
-## How to re-render
+The saved figures use Matplotlib 3.8.2 on Python 3.11. Rendering can vary with fonts and operating systems. The [offline verifier](../docs/reproducibility-guide.md) compares ten text outputs byte for byte and checks the format of both saved and regenerated figures. Review the diagrams visually when changing the inputs or plotting code.
 
 ```bash
 python meta-analysis/run_meta_analysis.py     # forest + funnel

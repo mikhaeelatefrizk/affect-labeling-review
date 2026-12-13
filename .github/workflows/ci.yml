@@ -7,65 +7,56 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   reproduce:
-    name: Reproduce all outputs
-    runs-on: ubuntu-latest
+    name: Reproduce saved outputs (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.11"
-          cache: "pip"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Run analysis (meta-analysis, PRISMA, RoB)
-        run: |
-          python meta-analysis/run_meta_analysis.py
-          python prisma/build_prisma.py
-          python supplementary/build_rob_figure.py
-
-      - name: Extract included papers from references.bib
-        run: python scripts/extract_included_list.py
-
-      - name: Build the structured reference list
-        run: python scripts/build_all_references.py
-
-      - name: Validate data files against schemas
-        run: python scripts/validate_screening_log.py
-
-      - name: Compute SHA-256 of all outputs
-        run: make sha
-
-      - name: Assert that committed outputs match regenerated outputs
-        run: |
-          git diff --exit-code -- 'meta-analysis/*.csv' 'meta-analysis/*.txt' \
-            'prisma/prisma_counts.txt' 'prisma/prisma_counts.csv' \
-            'prisma/prisma_counts.derived.txt' \
-            'data/screening/included_papers.csv' 'data/screening/all_references.csv' \
-            || (echo "::error::Outputs differ from committed. Run 'make all' locally and commit the result."; exit 1)
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -B -m unittest discover -s tests -v
+      - run: python scripts/reproduce.py verify
+      - run: python scripts/reproduce.py sha
+      - run: git diff --exit-code
 
   cite-cff:
     name: Validate CITATION.cff
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: dieghernan/cff-validator@v3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: dieghernan/cff-validator@7b3c5e27c65c08af9f0c4a9c5e424aa281834e25 # v3
 
   link-check:
     name: README link check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: lychee
-        uses: lycheeverse/lychee-action@v1
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         with:
           args: --verbose --no-progress 'README.md' 'CONTRIBUTING.md' 'data/**/*.md' 'manuscript/manuscript.md'
           fail: true

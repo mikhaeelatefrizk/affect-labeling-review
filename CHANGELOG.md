@@ -8,6 +8,13 @@ For any release, the canonical archive of record is the corresponding Zenodo dep
 
 ---
 
+## Unreleased
+
+- Corrected the exploratory Egger regression. Earlier code reported the slope p-value (.047) for the intercept (two-sided p = .0052). The pooled estimate is unchanged. This correction supersedes earlier interpretations of funnel asymmetry.
+- Added a whole-study omission analysis alongside the eight contrast omissions.
+- Rebuilt the risk-of-bias figure from the source table and added checks for the PRISMA counts, screening reconstruction and generated results.
+- Separated live retrieval from offline reproduction and protected the saved inputs from cleanup. Documented the nine-record retrieval discrepancy and the unknown prevalence among unlabelled records.
+
 ## [v1.1.1] — 2026-09-04
 
 **No meta-analytic number changes.** A documentation and coverage release on top of
