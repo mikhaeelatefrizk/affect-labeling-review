@@ -20,7 +20,7 @@ You asked for the raw export from academic databases (CSV/RIS/etc.).
 
 | File | What it is | Rows |
 |---|---|---|
-| [`data/screening/derived_corpus.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/derived_corpus.csv) | A clean re-derivation: I re-ran the pre-registered PubMed query through NCBI E-utilities and downloaded title + abstract + DOI + PMID + journal + year for every hit. | **3,892 records** |
+| [`data/screening/derived_corpus.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/derived_corpus.csv) | A clean re-derivation: I re-ran the written PubMed query through NCBI E-utilities and downloaded title + abstract + DOI + PMID + journal + year for every hit. | **3,892 records** |
 | [`data/searches/search_strategy.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/searches/search_strategy.md) | PRISMA-S compliant search strategy. The exact Boolean query, all nine information sources, and the canonical aggregate hit counts. You can re-run the queries verbatim against your institution's database access if you want PsycINFO / Web of Science / Scopus / Cochrane records too. | — |
 | [`prisma/prisma_counts.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/prisma/prisma_counts.csv) | Structured PRISMA flow counts (records identified, screened, full-text assessed, excluded by reason, included). | 19 rows |
 
@@ -52,7 +52,7 @@ This is the honest part of the answer that I want to be upfront about.
 |---|---|---|
 | [`data/screening/included_papers.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/included_papers.csv) | 22 of the 100 included studies, identified with confidence from the analysis code (the 9-effect-size meta-analysis input + the 19-study risk-of-bias table). Each row has: `record_id`, `bibtex_key`, `subset` (psychophys / neuro / behavioral / clinical / prior-MA), `title`, `authors`, `year`, `journal`, `doi`. | 22 |
 | [`data/screening/derived_screening_log.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/derived_screening_log.csv) | The 3,892 PubMed-derived candidates joined against the included list. Each row has `decision = "include"` (matched against canonical includes by DOI or fuzzy-title) or `decision = "unknown"` (unmatched). 14 confirmed positives, 3,878 unknowns. | 3,892 |
-| [`data/screening/screening_log.schema.json`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/screening_log.schema.json) | JSON Schema 2020-12 specifying the screening-log structure. Validates with `jsonschema` or `frictionless`. | — |
+| [Screening schema](../data/screening/screening_log.schema.json) | Validate log rows with `jsonschema`. | — |
 | [`data/QUALITY_REPORT.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/QUALITY_REPORT.md) | Auto-generated quality report comparing canonical vs. derived counts, recall of canonical includes in the PubMed re-query, year/journal distributions, and class balance. | — |
 
 **What is not preserved:**
@@ -76,9 +76,9 @@ The short version, in increasing order of effort:
 
 Treat `data/screening/derived_screening_log.csv` as PU-labeled:
 
-- **Positive class** (n=14): `decision == "include"` rows. Use these as gold-standard positives.
-- **Unlabeled** (n=3,878): `decision == "unknown"` rows. Most are true negatives, but ~78 are unidentified positives ("hidden positives"), so label noise on the negative class is roughly 2%.
-- **Approach:** PU-aware methods such as [Elkan & Noto 2008](https://cseweb.ucsd.edu/~elkan/posonly.pdf), nnPU (Kiryo et al. 2017), or PU bagging. Or train a standard binary classifier with class weights and treat the 2% noise as an upper bound on recall loss.
+- **Matched records** (14) include 13 exact DOI matches and one title match that merits manual checking.
+- **Unlabelled records** (3,878) have unknown eligibility. The historical review cannot establish their label noise rate.
+- Use the [evaluation guide](for-ml-researchers.md) for split design and independent review.
 
 ### Option B — augment with the manuscript citation list
 
@@ -101,7 +101,7 @@ These weren't on your list but are directly relevant to a thesis at the intersec
 - **[`supplementary/risk_of_bias_explanation.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/supplementary/risk_of_bias_explanation.md)** — per-study, per-domain RoB rationale. Useful as a model for how to document RoB judgments transparently.
 - **[`docs/glossary.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/docs/glossary.md)** — ~50 terms across SLR methodology, meta-analysis statistics, and PU learning.
 - **[`docs/methodology-deep-dive.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/docs/methodology-deep-dive.md)** — analytic-choice justifications (why Hedges' *g*, why DerSimonian-Laird, why three RoB tools, why include Burklund 2024).
-- **[`docs/reproducibility-guide.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/docs/reproducibility-guide.md)** — clone → byte-identical outputs, with a containerised option and NCBI API-key acceleration.
+- [Reproduction guide](reproducibility-guide.md) covers offline verification and optional live retrieval.
 
 ## Citation (please use this exact form)
 

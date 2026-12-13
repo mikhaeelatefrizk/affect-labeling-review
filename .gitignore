@@ -63,3 +63,6 @@ secrets.yaml
 
 # One-off outgoing bundles (per-recipient zip exports)
 exports/
+
+# Optional PubMed refresh
+/work/

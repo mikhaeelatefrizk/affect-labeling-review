@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/screening_log.schema.json",
   "title": "Affect Labeling Review — Screening Log",
-  "description": "Schema for any per-record screening log accompanying the affect-labeling systematic review. Accepts both canonical hand-screened logs (with explicit decisions and exclusion reasons) and derived logs (with binary inclusion labels only).",
+  "description": "Per-record schema for human screening decisions and reconstructed positive-unlabelled logs. A missing match in the reconstruction has decision unknown. Empty optional CSV cells represent absent values.",
   "type": "object",
   "required": ["record_id", "title", "decision"],
   "additionalProperties": false,
@@ -20,16 +20,17 @@
     "pmid": {
       "type": ["string", "null"],
       "description": "PubMed ID, if available.",
-      "pattern": "^[0-9]+$"
+      "pattern": "^[1-9][0-9]*$"
     },
     "doi": {
       "type": ["string", "null"],
       "description": "Digital Object Identifier, if available.",
-      "pattern": "^10\\..+/.+$"
+      "pattern": "^10\\.[0-9]{4,9}/\\S+$"
     },
     "title": {
       "type": "string",
       "minLength": 1,
+      "pattern": "\\S",
       "description": "Article title."
     },
     "abstract": {
@@ -89,13 +90,42 @@
     "screening_date": {
       "type": ["string", "null"],
       "format": "date",
-      "description": "ISO-8601 date the decision was recorded."
+      "description": "ISO calendar date of the screening decision. For a reconstructed log this is the UTC corpus snapshot date."
     },
     "notes": {
       "type": ["string", "null"],
       "description": "Free-text notes; e.g., reasoning for borderline decisions."
     }
   },
+  "allOf": [
+    {
+      "if": {"properties": {"decision": {"const": "include"}}},
+      "then": {"required": ["synthesis_subset"], "properties": {"synthesis_subset": {"type": "string"}}},
+      "else": {"properties": {"synthesis_subset": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"decision": {"const": "exclude"}}},
+      "then": {"required": ["exclusion_reason"], "properties": {"exclusion_reason": {"type": "string"}}},
+      "else": {"properties": {"exclusion_reason": {"type": "null"}}}
+    },
+    {
+      "if": {"required": ["exclusion_reason"], "properties": {"exclusion_reason": {"const": "other"}}},
+      "then": {"required": ["notes"], "properties": {"notes": {"type": "string", "pattern": "\\S"}}}
+    },
+    {
+      "if": {"required": ["screener_id"], "properties": {"screener_id": {"const": "derived_pubmed_2026"}}},
+      "then": {
+        "required": ["pmid", "source_database", "decision_stage", "screening_date"],
+        "properties": {
+          "pmid": {"type": "string"},
+          "source_database": {"const": "pubmed"},
+          "decision": {"enum": ["include", "unknown"]},
+          "decision_stage": {"const": "combined"},
+          "screening_date": {"type": "string"}
+        }
+      }
+    }
+  ],
   "examples": [
     {
       "record_id": "canonical-lieberman2007",
@@ -119,15 +149,15 @@
       "source_database": "pubmed",
       "pmid": "39812345",
       "doi": null,
-      "title": "Example excluded paper title",
+      "title": "Example unmatched paper title",
       "year": 2024,
-      "decision": "exclude",
+      "decision": "unknown",
       "decision_stage": "combined",
       "exclusion_reason": null,
       "synthesis_subset": null,
       "screener_id": "derived_pubmed_2026",
       "screening_date": "2026-05-10",
-      "notes": "Derived label: not in manuscript's included-papers list."
+      "notes": "No match in the identifiable include list. Exclusion status is unknown."
     }
   ]
 }

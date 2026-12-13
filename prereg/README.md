@@ -1,10 +1,10 @@
 # `prereg/`
 
-The pre-registered protocol for the systematic review and meta-analysis.
+The written protocol for the systematic review and meta-analysis.
 
 ## Contents
 
-- [`PROSPERO_preregistration.md`](PROSPERO_preregistration.md) — full PROSPERO-compatible structured pre-registration in CRD-template format. 30 sections covering review questions, eligibility criteria, search strategy, selection process, extraction template, risk-of-bias methods, synthesis methods, dissemination plans, and final-report identifiers.
+- [`PROSPERO_preregistration.md`](PROSPERO_preregistration.md) — full PROSPERO-compatible structured protocol in CRD-template format. 30 sections covering review questions, eligibility criteria, search strategy, selection process, extraction template, risk-of-bias methods, synthesis methods, dissemination plans, and final-report identifiers.
 
 ## Status
 

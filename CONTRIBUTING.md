@@ -26,10 +26,10 @@ The repository is **single-author** and not actively soliciting code contributio
 git clone https://github.com/mikhaeelatefrizk/affect-labeling-review.git
 cd affect-labeling-review
 make install               # installs pinned dependencies
-make all                   # regenerates every output; should be a no-op diff
+make verify                # establish a clean baseline before editing
 git checkout -b your-fix
 # ... edit files ...
-make verify                # re-runs everything and asserts no unintended drift
+make verify                # checks the saved outputs in isolation
 git commit -am "Fix X (closes #NN)"
 git push -u origin your-fix
 ```

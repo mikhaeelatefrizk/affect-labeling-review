@@ -30,37 +30,11 @@ Database coverage windows:
 
 ## 2) Where is the full list of 100 included papers?
 
-The PRISMA flow records **100 included papers** at the synthesis stage, broken down as 42 neuroimaging/neurostimulation studies, 9 effect-size contributions from 7 unique studies in the meta-analysis, 28 behavioral/self-report studies, 12 clinical/patient-population studies, and 9 prior meta-analyses synthesized narratively (`prisma/prisma_counts.csv`).
-
-A **per-paper enumeration of all 100 does not exist** in machine-readable form. This is the load-bearing limitation of the public dataset:
-
-- The original per-paper screening decisions for the 1,571 title/abstract records and the 282 full-text records were **not preserved** in a shareable form.
-- Of the 100 final includes, only **22 are unambiguously identifiable** from the analysis code (`meta-analysis/run_meta_analysis.py` for the 7 canonical included studies of the psychophysiology subset, 6 of which enter the v1.1.0 synthesis — McRae 2010 excluded, see CHANGELOG; `supplementary/risk_of_bias.csv` for the 21 risk-of-bias studies; 6 overlap = 22 unique).
-- The remaining **78 are cited in the manuscript prose** but the boundary between "included study" and "background citation" was not flagged per-entry in `references.bib`.
-
-What you can use:
-
-| File | Rows | What it gives you |
-|---|---:|---|
-| [`data/screening/included_papers.csv`](../data/screening/included_papers.csv) | 22 | Gold-standard positives — the 22 confidently-identifiable includes, with subset, title, authors, DOI. |
-| [`data/screening/all_references.csv`](../data/screening/all_references.csv) | 86 | Every entry in `references.bib`, with `is_confirmed_include` (1 for the 22, 0 for the other 64) and `manuscript_mentions` (count of how often the paper is cited in the manuscript prose). High `manuscript_mentions` ⇒ very likely an included study. |
-| [`data/screening/derived_screening_log.csv`](../data/screening/derived_screening_log.csv) | 3,892 | The PubMed re-derived candidate corpus joined against the included list. Positive-unlabelled (PU) framing: 14 confirmed positives, 3,878 unknowns. |
-
-Full discussion: [`data/screening/README.md`](../data/screening/README.md) §"Why 22 and not 100".
-
----
+The original per-paper log is unavailable. The [screening guide](../data/screening/README.md) describes the 22 identifiable papers, the reference table and the limits of that reconstruction.
 
 ## 3) How do I label my own re-run corpus using your data?
 
-If you have re-run the canonical search across multiple databases and want to label your merged corpus, the recommended workflow is a three-tier match:
-
-1. **Strict positives (n = 22):** match rows of your corpus by DOI or fuzzy title against [`included_papers.csv`](../data/screening/included_papers.csv). These are gold-standard positives.
-2. **Soft / candidate positives:** match against [`all_references.csv`](../data/screening/all_references.csv) rows where `is_confirmed_include = 0` AND `manuscript_mentions ≥ 2`. These are highly likely to be additional included studies or topically-relevant background citations. Verify per-paper; roughly half should be true positives.
-3. **Unlabeled:** everything in your corpus that doesn't match either CSV. Standard PU framing applies; the [`derived_screening_log.csv`](../data/screening/derived_screening_log.csv) quantifies the expected hidden-positive contamination rate at approximately 2%.
-
-Concrete training approaches (TF-IDF + logistic regression baseline, PubMedBERT fine-tuning, PU-aware methods like Elkan & Noto 2008 or nnPU) are detailed in [`docs/for-ml-researchers.md`](for-ml-researchers.md). A worked walkthrough for a master's thesis on AI-powered SLR screening is in [`docs/for-masters-students.md`](for-masters-students.md).
-
----
+Match the curated list by identifier and manually review ambiguous titles. Keep unmatched records unlabelled until a reviewer has assessed them. The [evaluation guide](for-ml-researchers.md) explains how to measure retrieval of identified matches without assuming an exclusion rate.
 
 ## 4) The published PRISMA flow says 1,842 records, but re-running the query today gives more. Why?
 
@@ -72,7 +46,7 @@ The drift is informational, not error, and is reported transparently in [`data/Q
 
 ## 5) Why was screening done by a single coder?
 
-The pre-registered protocol described a two-reviewer scheme. One protocol-execution deviation is acknowledged in the manuscript (§2.1, §4.6): screening and data extraction were carried out by a single reviewer, so inter-rater agreement statistics (Cohen's κ) are unavailable.
+The written protocol described a two-reviewer scheme. One protocol-execution deviation is acknowledged in the manuscript (§2.1, §4.6): screening and data extraction were carried out by a single reviewer, so inter-rater agreement statistics (Cohen's κ) are unavailable.
 
 If you re-screen the corpus with an independent coder, please publish the second screening pass as a separate, dated CSV (e.g., `screening_log__second_screen_2026.csv`) rather than overwriting the existing data — see [`docs/extending-the-corpus.md`](extending-the-corpus.md) for the workflow. Cohen's κ between the two passes can then be computed reproducibly.
 

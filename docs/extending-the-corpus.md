@@ -6,7 +6,7 @@ How to contribute back to the open-research package — by adding a second-coder
 
 ## A. Second-coder screening pass — the most valuable addition
 
-The single highest-value contribution to this package would be a second independent screening pass over the corpus. The pre-registered protocol called for two coders; in execution, only one was available. Adding a second coder's decisions retrospectively would let Cohen's κ be computed and the dataset move from positive-unlabelled to fully-labelled.
+The single highest-value contribution to this package would be a second independent screening pass over the corpus. The written protocol called for two coders; in execution, only one was available. Adding a second coder's decisions retrospectively would let Cohen's κ be computed and the dataset move from positive-unlabelled to fully-labelled.
 
 ### What to do
 
@@ -49,7 +49,7 @@ If you want a fresh PubMed corpus to merge against, run `scripts/build_derived_c
 export NCBI_EMAIL=you@example.org
 export NCBI_API_KEY=your_key_here     # optional
 python scripts/build_derived_corpus.py
-python scripts/build_derived_screening_log.py
+# Review work/derived_corpus.csv separately before adopting a new snapshot.
 ```
 
 ### What to do
@@ -71,9 +71,9 @@ python scripts/build_derived_screening_log.py
 
 ## C. Adding a study that should be in `included_papers.csv`
 
-The 22 canonical-identifiable includes do not exhaust the 100 included papers in the published manuscript. The remaining 78 are cited in the manuscript prose without per-paper structure.
+Twenty-two papers have structured inclusion records. The original screening log is unavailable.
 
-If you can identify one of those 78 in the manuscript (cite the section / page), open a [data correction issue](https://github.com/mikhaeelatefrizk/affect-labeling-review/issues/new?template=data_correction.yml) with:
+If you can substantiate another inclusion, open a [data correction issue](https://github.com/mikhaeelatefrizk/affect-labeling-review/issues/new?template=data_correction.yml) with the following evidence.
 
 - The paper's DOI
 - The manuscript section where the paper is cited
