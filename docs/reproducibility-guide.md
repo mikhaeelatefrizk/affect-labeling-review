@@ -13,7 +13,8 @@ python scripts/reproduce.py verify
 
 After installation the checks work offline. The verifier copies only source files and inputs into a temporary directory. It rebuilds the reference tables, screening log, numerical estimates, sensitivity tables, PRISMA counts, figures and quality report. It reads the manuscript when counting bibliography mentions.
 
-- Eleven CSV, text and Markdown outputs must match the saved versions exactly. Editing or deleting a saved table causes verification to fail even if you stage the change in Git.
+- Twelve CSV, text and Markdown outputs must match the saved versions exactly. Editing or deleting a saved table causes verification to fail even if you stage the change in Git.
+- The [screening audit](../data/screening/match_audit.csv) preserves both sides of each link. A test exchanges two real DOIs in a temporary copy and checks that a rebuild refuses the resulting title conflict even when the number of matches would stay constant.
 - Both sets of four PNG and four PDF files undergo format checks. The verifier checks PNG integrity and minimum dimensions and PDF framing. Image appearance and PDF contents still need visual review.
 - The [contrast table](../meta-analysis/contrast_sources.csv) must reproduce the links between the model inputs, publications, reconstructed matches and risk-of-bias rows. The tests compare coverage with both the effect sizes and the study omissions. Primary reports still require independent checking.
 - Tests cover the underlying calculations, invalid input, the snapshot join, missing or stale outputs and mocked network failures. Missing original screening decisions cannot be recovered by running this code.

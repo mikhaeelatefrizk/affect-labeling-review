@@ -17,7 +17,7 @@ PNG (200 DPI) for screen reading and quick GitHub previews. PDF for vector-quali
 
 ## Reproducibility note
 
-The saved figures use Matplotlib 3.8.2 on Python 3.11. Rendering can vary with fonts and operating systems. The [offline verifier](../docs/reproducibility-guide.md) compares eleven text outputs byte for byte and checks the format of both saved and regenerated figures. Review the diagrams visually when changing the inputs or plotting code.
+The saved figures use Matplotlib 3.8.2 on Python 3.11. Rendering can vary with fonts and operating systems. The [offline verifier](../docs/reproducibility-guide.md) compares text outputs byte for byte and checks the format of both saved and regenerated figures. Review the diagrams visually when changing the inputs or plotting code.
 
 ```bash
 python meta-analysis/run_meta_analysis.py     # forest + funnel

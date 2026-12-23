@@ -31,6 +31,13 @@ class ReproductionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "leave_one_study_out"):
             reproduce.verify(self.saved, self.new)
 
+    def test_audit_changes_fail_without_overwriting_the_saved_file(self) -> None:
+        path = self.saved / "data/screening/match_audit.csv"
+        path.write_bytes(b"stale linkage")
+        with self.assertRaisesRegex(ValueError, "match_audit.csv"):
+            reproduce.verify(self.saved, self.new)
+        self.assertEqual(path.read_bytes(), b"stale linkage")
+
     def test_damaged_figures_fail(self):
         for name in ("image.png", "image.pdf"):
             path = self.root / name

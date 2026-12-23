@@ -136,6 +136,21 @@ class ScreeningTests(unittest.TestCase):
         rows, _ = build.derive(self.corpus, build.INCLUDED_CSV)
         self.assertEqual(rows[0]["decision"], "unknown")
 
+    def test_swapped_included_dois_do_not_silently_exchange_pmids(self) -> None:
+        # Both real records remain unique and the marginal DOI match count
+        # would stay at two, even though each link points at the wrong paper.
+        rows, _ = build.read_table(build.CORPUS_CSV, build.CORPUS_FIELDS)
+        selected = [r for _, r in rows if r["pmid"] in {"22902568", "25795524"}]
+        self.write_corpus(selected)
+        _, _, matched = build.derive_with_matches(self.corpus, build.INCLUDED_CSV)
+        self.assertEqual(matched["kircanski2012"], ("22902568", "doi_exact"))
+        self.assertEqual(matched["niles2015"], ("25795524", "doi_exact"))
+        first, second = selected
+        first["doi"], second["doi"] = second["doi"], first["doi"]
+        self.write_corpus(selected)
+        with self.assertRaisesRegex(ValueError, "DOI and title"):
+            build.derive_with_matches(self.corpus, build.INCLUDED_CSV)
+
     def test_schema_examples_and_csv_types(self):
         validator = Draft202012Validator(self.schema, format_checker=FormatChecker())
         for example in self.schema["examples"]:

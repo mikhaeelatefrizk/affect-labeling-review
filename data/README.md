@@ -24,7 +24,8 @@ data/
 │   ├── README.md                             ← screening log documentation
 │   ├── screening_log.schema.json             ← JSON Schema for the screening log
 │   ├── screening_log.template.csv            ← empty template + 1 example row
-│   ├── included_papers.csv                   ← 22 confidently-identifiable of 100 includes (canonical, see note)
+│   ├── included_papers.csv                   ← 22 identifiable papers in the curated list
+│   ├── match_audit.csv                       ← curated and snapshot metadata with review flags
 │   ├── all_references.csv                    ← all 86 references.bib entries as a CSV with confirmed-include flag and manuscript-mention count (derived)
 │   ├── derived_corpus.csv                    ← derived: PubMed re-query output
 │   └── derived_screening_log.csv             ← derived: corpus joined with included list

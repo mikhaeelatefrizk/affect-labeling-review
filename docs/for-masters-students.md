@@ -50,15 +50,16 @@ This is the honest part of the answer that I want to be upfront about.
 
 | File | What it contains | Rows |
 |---|---|---|
-| [`data/screening/included_papers.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/included_papers.csv) | 22 of the 100 included studies, identified with confidence from the analysis code (the 9-effect-size meta-analysis input + the 19-study risk-of-bias table). Each row has: `record_id`, `bibtex_key`, `subset` (psychophys / neuro / behavioral / clinical / prior-MA), `title`, `authors`, `year`, `journal`, `doi`. | 22 |
-| [`data/screening/derived_screening_log.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/derived_screening_log.csv) | The 3,892 PubMed-derived candidates joined against the included list. Each row has `decision = "include"` (matched against canonical includes by DOI or fuzzy-title) or `decision = "unknown"` (unmatched). 14 confirmed positives, 3,878 unknowns. | 3,892 |
+| [Curated papers](../data/screening/included_papers.csv) | Identifiable papers, their bibliographic keys, publication details and review subsets. | 22 |
+| [Match audit](../data/screening/match_audit.csv) | Compare both sources before relying on a match. The [field guide](../data/screening/README.md#check-a-link) explains the flags. | 22 |
+| [Reconstructed screening log](../data/screening/derived_screening_log.csv) | The 14 matches carry `decision = "include"`. The other 3,878 rows carry `decision = "unknown"`. | 3,892 |
 | [Screening schema](../data/screening/screening_log.schema.json) | Validate log rows with `jsonschema`. | — |
-| [`data/QUALITY_REPORT.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/QUALITY_REPORT.md) | Auto-generated quality report comparing canonical vs. derived counts, recall of canonical includes in the PubMed re-query, year/journal distributions, and class balance. | — |
+| [Quality report](../data/QUALITY_REPORT.md) | Historical counts, snapshot coverage, flagged matches, year and journal distributions and class balance. | — |
 
 **What is not preserved:**
 
 - The original **per-paper screening decisions and exclusion reasons** for the 1,571 records screened at title/abstract were not retained in a shareable form. Aggregate counts are canonical (1,289 excluded at TI/AB, 182 at full-text broken into the six reasons in `prisma_counts.csv`); per-paper rationales are not.
-- The other **78 of the 100 included papers** are cited in the manuscript prose without a structured per-paper list — they exist in [`references.bib`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/references.bib) interleaved with methods/background citations, but the boundary between "included study" and "background citation" was not flagged per-entry.
+- The historical total of 100 includes multiple contrasts from one study. Subtracting the 22 curated papers cannot tell you how many distinct publications are missing. A bibliography entry alone cannot establish inclusion.
 
 This is the load-bearing limitation. The derived screening log is therefore a **positive-unlabeled (PU) dataset**, not a fully labeled one. I want to be upfront about this rather than fabricate per-paper labels I don't have.
 
@@ -82,7 +83,9 @@ Treat `data/screening/derived_screening_log.csv` as PU-labeled:
 
 ### Option B — augment with the manuscript citation list
 
-Programmatically parse [`references.bib`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/references.bib) and treat every cited paper as a candidate "included study," then ask me (via a GitHub issue) to confirm which subset each belongs to. This would lift you from 22 of 100 enumerated includes toward the full 100. See [`docs/extending-the-corpus.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/docs/extending-the-corpus.md) §C for the workflow.
+Use [all references](../data/screening/all_references.csv) to find candidates for independent
+review. Record the eligibility evidence and review date separately for each proposed addition.
+See [extending the corpus](extending-the-corpus.md).
 
 ### Option C — re-screen the corpus yourself (highest-value contribution)
 
