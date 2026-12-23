@@ -8,6 +8,7 @@ The eight contrasts are from six studies. The published model treats each
 contrast as independent, including three comparisons with a shared arm.
 """
 
+from math import fsum
 from numbers import Integral, Real
 from pathlib import Path
 
@@ -46,21 +47,29 @@ from scipy.optimize import brentq
 # a contrast it may not contain is not defensible, so it is documented here as
 # an exclusion. It can be reinstated if the full text is obtained.
 
+KIRCANSKI_NOTE = (
+    "SCR change from immediate to one-week posttest, planned comparison in the adjusted "
+    "analysis (Kircanski et al., 2012, p. 1089). The reported d is signed negative here "
+    "for lower arousal. The review approximates its variance using 22 assigned per group. "
+    "The exact SCR analysis counts and standardizer are unconfirmed."
+)
+
 # study_id is the study's bibliography key. Comparisons from one study share it.
 studies = [
     dict(study_id="kircanski2012", study="Kircanski 2012 (vs. reappraisal)", year=2012, lab="UCLA",
          n1=22, n2=22, d=-0.85, design="between", derivation="extracted",
-         note="SCR 1wk follow-up"),
+         note=KIRCANSKI_NOTE),
     dict(study_id="kircanski2012", study="Kircanski 2012 (vs. distraction)", year=2012, lab="UCLA",
          n1=22, n2=22, d=-0.74, design="between", derivation="extracted",
-         note="SCR 1wk follow-up"),
+         note=KIRCANSKI_NOTE),
     dict(study_id="kircanski2012", study="Kircanski 2012 (vs. exposure-only)", year=2012, lab="UCLA",
          n1=22, n2=22, d=-0.64, design="between", derivation="extracted",
-         note="SCR 1wk follow-up"),
+         note=KIRCANSKI_NOTE),
     dict(study_id="tabibnia2008", study="Tabibnia 2008 (Exp 2: neg-label vs. exposure)", year=2008,
          lab="UCLA", n1=17, n2=15, d=-0.923, design="between",
          derivation="extracted",
-         note="SCR Day 8. The extraction records t(32)=2.61. With n1=17 and n2=15, "
+         note="SCR Day 8. The paper reports t(32)=2.61 and gender adjustment for SCR. "
+         "Using allocation counts n1=17 and n2=15 as if unadjusted, "
          "the standard independent-groups conversion gives df=30 and signed "
          "d=-0.924582 from the displayed t. The saved d=-0.923 is retained. "
          "The unrounded t and the reason for the df difference are unknown."),
@@ -75,11 +84,10 @@ studies = [
          "arm. Recovery window chosen to match Niles 2015. Three-arm RCT, N=81; the "
          "positive-coping-statements arm is not part of this contrast. LIMITATION: "
          "arms are not balanced at pre-test (the affect-label arm starts ~3-4 bpm "
-         "high), so the pre->1wk change score gives d = -0.49 instead; that is "
-         "reported as a sensitivity analysis, not the primary value, because its SE "
-         "needs a pre-post correlation the paper does not report. The "
-         "acknowledgements thank M. Craske, which bears on the lab-independence "
-         "moderator."),
+         "high). The pretest to one-week change estimate d = -0.49 is descriptive "
+         "only. Its standard error requires an unreported pre-post correlation. "
+         "The acknowledgements thank M. Craske. This does not establish the "
+         "degree of independence between groups."),
     dict(study_id="fitzpatrick2019", study="Fitzpatrick 2019 (SCR, healthy controls)", year=2019,
          lab="Toronto/York", n1=30, n2=30, d=-0.036, design="within",
          derivation="extracted",
@@ -226,14 +234,8 @@ def leave_one_out(df, *, by_study=False):
     return pd.DataFrame(loo)
 
 
-def assumption_sensitivity(rows):
-    """Cross paired-data assumptions with each choice of one shared-arm contrast.
-
-    The all-three rows retain the published independence assumption. The other
-    rows keep one comparison per study without estimating a shared-arm covariance.
-    """
-    rows = list(rows)
-    results = []
+def _selections(rows):
+    """Define each paired correlation and shared-arm selection just once."""
     for paired_r in (0.0, 0.25, PRIMARY_PAIRED_R, 0.75):
         df = effect_sizes(rows, paired_r=paired_r)
         shared = df["study_id"].eq("kircanski2012")
@@ -242,16 +244,28 @@ def assumption_sensitivity(rows):
                              "contrasts and one comparison per other study")
         for choice in [None, *df.loc[shared, "study"]]:
             kept = df if choice is None else df.loc[~shared | df["study"].eq(choice)]
-            fit = random_effects(kept["g"], kept["var_g"])
-            reference = paired_r == PRIMARY_PAIRED_R and choice is None
-            results.append(dict(
-                scenario="primary_reference" if reference else "post_hoc",
-                paired_r=paired_r, kircanski_contrast=choice or "all_three",
-                studies=kept["study_id"].nunique(), contrasts=fit["k"],
-                g=fit["g"], ci_lo=fit["ci_lo"], ci_hi=fit["ci_hi"],
-                pi_lo=fit["pi_lo"], pi_hi=fit["pi_hi"],
-                I2_percent=fit["I2"], tau2=fit["tau2"],
-            ))
+            yield paired_r, choice, kept
+
+
+def assumption_sensitivity(rows):
+    """Cross paired-data assumptions with each choice of one shared-arm contrast.
+
+    The all-three rows retain the published independence assumption. The other
+    rows keep one comparison per study without estimating a shared-arm covariance.
+    """
+    rows = list(rows)
+    results = []
+    for paired_r, choice, kept in _selections(rows):
+        fit = random_effects(kept["g"], kept["var_g"])
+        reference = paired_r == PRIMARY_PAIRED_R and choice is None
+        results.append(dict(
+            scenario="primary_reference" if reference else "post_hoc",
+            paired_r=paired_r, kircanski_contrast=choice or "all_three",
+            studies=kept["study_id"].nunique(), contrasts=fit["k"],
+            g=fit["g"], ci_lo=fit["ci_lo"], ci_hi=fit["ci_hi"],
+            pi_lo=fit["pi_lo"], pi_hi=fit["pi_hi"],
+            I2_percent=fit["I2"], tau2=fit["tau2"],
+        ))
     return pd.DataFrame(results)
 
 
@@ -285,6 +299,86 @@ def assumption_tables(rows):
                 (fit[interval + "_lo"] <= 0) & (fit[interval + "_hi"] >= 0)
             )
     return original, paired.reset_index()
+
+
+def _variance_estimates(g, var):
+    """Profile intercept-only REML and solve the Paule–Mandel equation.
+
+    This check is for the review's fixed set of contrasts. Compare the REML
+    boundary with interior optima, as its score need not be monotone.
+    """
+    g, var = _paired_arrays(g, var, minimum=2)
+    df = len(g) - 1
+
+    def profile(x):
+        v = var + x
+        w = 1.0 / v
+        # Avoid backend-dependent vector dot products in the score roots.
+        total = fsum(w)
+        delta = g - fsum(w * g) / total
+        residual = fsum(w * delta**2)
+        # Restricted log likelihood and its derivative, both times two.
+        likelihood = -(np.log(v).sum() + np.log(total) + residual)
+        score = fsum(w**2 * delta**2) - total + fsum(w**2) / total
+        return likelihood, score, residual - df
+
+    # The centered sum of squares bounds both roots from above. In an
+    # orthonormal basis of residual contrasts, each squared observation is
+    # at most this sum and each covariance eigenvalue is strictly positive.
+    upper = float(np.sum((g - g.mean())**2))
+    if not np.isfinite(upper):
+        raise ValueError("non-finite variance search range")
+    if upper == 0:
+        return {"REML": 0.0, "PM": 0.0}
+    pm = (brentq(lambda x: profile(x)[2], 0, upper, xtol=1e-15)
+          if profile(0)[2] > 0 else 0.0)
+    candidates = [0.0]
+    left, previous = 0.0, profile(0)[1]
+    # Bracket each positive-to-negative crossing, with finer spacing near 0.
+    for right in upper * np.linspace(0, 1, 257)[1:]**2:
+        current = profile(right)[1]
+        if previous > 0 >= current:
+            candidates.append(brentq(lambda x: profile(x)[1], left, right, xtol=1e-15))
+        left, previous = right, current
+    reml = max(candidates, key=lambda x: profile(x)[0])
+    return {"REML": reml, "PM": pm}
+
+
+def estimator_intervals(rows):
+    """Compare the mean's uncertainty for 32 fixed selections and three estimators."""
+    rows = list(rows)
+    if (len(rows) != 8 or {row["study_id"] for row in rows} != {
+            "kircanski2012", "tabibnia2008", "niles2015", "plaisted2022",
+            "fitzpatrick2019", "matejka2013"}):
+        raise ValueError("review the estimator grid before changing the six-study sample")
+    results = []
+    for paired_r, choice, selected in _selections(rows):
+        for label, frame in (("included", selected),
+                             ("omitted", selected.loc[selected.study_id != "tabibnia2008"])):
+            g, v = frame.g.to_numpy(), frame.var_g.to_numpy()
+            k, count = len(frame), frame.study_id.nunique()
+            if count != (6 if label == "included" else 5) or k != count + (2 if choice is None else 0):
+                raise ValueError("unexpected study or contrast count in estimator grid")
+            dl = random_effects(g, v)
+            estimates = {"DL": dl["tau2"], **_variance_estimates(g, v)}
+            for method, tau2 in estimates.items():
+                w = 1.0 / (v + tau2)
+                mean = np.sum(w * g) / w.sum()
+                se = np.sqrt(1 / w.sum())
+                record = dict(paired_r=paired_r, kircanski_contrast=choice or "all_three",
+                              tabibnia=label, method=method, studies=count, contrasts=k,
+                              g=mean, tau2=tau2, ci_lo=mean - 1.96*se, ci_hi=mean + 1.96*se)
+                # These t intervals would count a shared arm repeatedly.
+                # Leave them blank unless there is one effect per study.
+                if count == k:
+                    q = np.sum(w * (g - mean)**2) / (k - 1)
+                    critical = brentq(lambda x: stats.t.sf(x, k-1) - .025, 0., 16., xtol=1e-14)
+                    hk = critical * se * np.sqrt(q)
+                    mkh = critical * se * np.sqrt(max(1., q))
+                    record.update(q=q, hk_lo=mean - hk, hk_hi=mean + hk,
+                                  mkh_lo=mean - mkh, mkh_hi=mean + mkh)
+                results.append(record)
+    return pd.DataFrame(results)
 
 
 def eggers_test(g, se):
@@ -353,7 +447,7 @@ def main():
     print(f"  I^2 = {ucla['I2']:.1f}%, tau^2 = {ucla['tau2']:.4f}")
 
     print("\n" + "-" * 72)
-    print(f"SENSITIVITY: Independent labs only (k = {indep['k']})")
+    print(f"SENSITIVITY: Other laboratories (k = {indep['k']})")
     print("-" * 72)
     print(f"  Pooled g = {indep['g']:.3f}  95% CI [{indep['ci_lo']:.3f}, {indep['ci_hi']:.3f}]")
     print(f"  I^2 = {indep['I2']:.1f}%, tau^2 = {indep['tau2']:.4f}")
@@ -374,6 +468,12 @@ def main():
                        float_format="%.12g", lineterminator="\n")
     omission.to_csv(outdir / "tabibnia_omission_v1.csv", index=False,
                     float_format="%.12g", lineterminator="\n")
+    # Fixed decimal places give every endpoint the same absolute precision
+    # even when it is near zero. Keep the correlation keys as in the other grids.
+    intervals = estimator_intervals(studies)
+    intervals["paired_r"] = intervals["paired_r"].map(lambda x: f"{x:g}")
+    intervals.to_csv(outdir / "estimator_intervals_v1.csv", index=False,
+                     float_format="%.12f", lineterminator="\n")
     with open(outdir / "results_summary.txt", "w", encoding="utf-8", newline="\n") as f:
         f.write("RANDOM-EFFECTS META-ANALYSIS - AFFECT LABELING / PHYSIOLOGY\n")
         f.write("=" * 60 + "\n\n")
@@ -383,7 +483,7 @@ def main():
         f.write(f"Q({primary['df']}) = {primary['Q']:.2f}, tau^2 = {primary['tau2']:.4f}, I^2 = {primary['I2']:.1f}%\n")
         f.write(f"95% prediction interval [{primary['pi_lo']:.3f}, {primary['pi_hi']:.3f}]\n\n")
         f.write(f"UCLA-only pooled g = {ucla['g']:.3f} [{ucla['ci_lo']:.3f}, {ucla['ci_hi']:.3f}], k = {ucla['k']}\n")
-        f.write(f"Indep-lab pooled g = {indep['g']:.3f} [{indep['ci_lo']:.3f}, {indep['ci_hi']:.3f}], k = {indep['k']}\n")
+        f.write(f"Other laboratories pooled g = {indep['g']:.3f} [{indep['ci_lo']:.3f}, {indep['ci_hi']:.3f}], k = {indep['k']}\n")
         f.write(f"{sensitivity}\n\n{egger_report}\n{caveat}\n")
     plot_results(df, primary, outdir.parent / "figures")
     print("\n[OK] Wrote CSVs, results summary, and forest+funnel figures.")

@@ -8,7 +8,7 @@ Q(7) = 10.96, tau^2 = 0.0404, I^2 = 36.2%
 95% prediction interval [-1.066, 0.079]
 
 UCLA-only pooled g = -0.745 [-1.024, -0.466], k = 5
-Indep-lab pooled g = -0.227 [-0.505, 0.051], k = 3
+Other laboratories pooled g = -0.227 [-0.505, 0.051], k = 3
 Leave one study out: pooled g range [-0.592, -0.388]
 
 Egger's intercept = -4.325, SE = 1.011, t(6) = -4.280, p = 0.0052
