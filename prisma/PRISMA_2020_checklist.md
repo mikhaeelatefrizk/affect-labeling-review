@@ -1,5 +1,7 @@
 # PRISMA 2020 Checklist
 
+**Corrected working checklist.** This crosswalk follows the working manuscript. The [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449) predates the corrections to Table 1 and the Tabibnia extraction note, the intercept correction and the added sensitivity checks.
+
 > Page, M. J., McKenzie, J. E., Bossuyt, P. M., et al. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. *BMJ*, 372, n71. https://doi.org/10.1136/bmj.n71
 
 This checklist documents how each PRISMA 2020 item is reported in the open-research package. "Reported on" columns reference the manuscript and supplementary files in the [`mikhaeelatefrizk/affect-labeling-review`](https://github.com/mikhaeelatefrizk/affect-labeling-review) repository. All file paths are relative to the repository root.
@@ -16,7 +18,7 @@ This checklist documents how each PRISMA 2020 item is reported in the open-resea
 
 | # | Item | Reported on | Notes |
 |---|------|-------------|-------|
-| 2 | Provide a structured abstract that includes (as applicable) background, objectives, data sources, study eligibility criteria, participants and interventions, study appraisal and synthesis methods, results, limitations, conclusions and implications, and registration. | `manuscript/manuscript.md` §"Abstract" | Structured: Background / Methods / Results / Conclusions / Pre-registration / Open data and code. |
+| 2 | Provide a structured abstract that includes (as applicable) background, objectives, data sources, study eligibility criteria, participants and interventions, study appraisal and synthesis methods, results, limitations, conclusions and implications, and registration. | `manuscript/manuscript.md` §"Abstract" | Structured: Background / Methods / Results / Conclusions / Written protocol / Open data and code. |
 
 ## INTRODUCTION
 
@@ -38,12 +40,12 @@ This checklist documents how each PRISMA 2020 item is reported in the open-resea
 | 10b | List and define all other variables for which data were sought (e.g., participant and intervention characteristics, funding sources). Describe any assumptions made about any missing or unclear information. | `manuscript/manuscript.md` §2.5; `meta-analysis/extracted_effect_sizes.csv` columns | Sample size (n1, n2), lab affiliation (UCLA / independent), design (between/within), study identifier, year. |
 | 11 | Specify the methods used to assess risk of bias in the included studies, including details of the tool(s) used, how many reviewers assessed each study and whether they worked independently, and if applicable, details of automation tools used in the process. | `manuscript/manuscript.md` §2.6; `supplementary/risk_of_bias.csv`; `supplementary/risk_of_bias_explanation.md` | RoB 2 (Sterne et al. 2019) for RCTs; ROBINS-I for non-randomized; adapted NRSI tool for within-subjects; GRADE for evidence body. Single-coder assessment; second-coder review welcomed via repository issues. |
 | 12 | Specify for each outcome the effect measure(s) (e.g., risk ratio, mean difference) used in the synthesis or presentation of results. | `manuscript/manuscript.md` §2.5, §2.7; `prereg/PROSPERO_preregistration.md` §15 | Hedges' *g* (small-sample-corrected standardized mean difference) for the primary meta-analysis. |
-| 13a | Describe the processes used to decide which studies were eligible for each synthesis (e.g., tabulating the study intervention characteristics and comparing against the planned groups for each synthesis). | `manuscript/manuscript.md` §2.7; `data/exclusion_reason_codebook.md` | Five synthesis subsets defined in PROSPERO §22 and operationalized via the codebook's `synthesis_subset` enum. |
-| 13b | Describe any methods required to prepare the data for presentation or synthesis, such as handling of missing summary statistics or data conversions. | `manuscript/manuscript.md` §2.7; `meta-analysis/run_meta_analysis.py` | Cohen's *d* converted to Hedges' *g* via the small-sample correction *J* = 1 − 3/(4*df* − 1). Computations from raw F/t/M/SD where *d* not reported, per Borenstein et al. (2009). |
+| 13a | Describe the processes used to decide which studies were eligible for each synthesis (e.g., tabulating the study intervention characteristics and comparing against the planned groups for each synthesis). | `manuscript/manuscript.md` §2.7 and §3.3, `data/screening/included_papers.csv` | The curated list identifies the synthesis subset. Eight contrasts from six studies enter the physiology analysis. |
+| 13b | Describe any methods required to prepare the data for presentation or synthesis, such as handling of missing summary statistics or data conversions. | `manuscript/manuscript.md` Table 1, `meta-analysis/run_meta_analysis.py`, `docs/methodology-deep-dive.md` | Small-sample correction from Cohen’s *d* to Hedges’ *g*. The Tabibnia extraction note identifies unresolved degrees of freedom and precision. |
 | 13c | Describe any methods used to tabulate or visually display results of individual studies and syntheses. | `figures/forest_plot.png/.pdf`; `figures/funnel_plot.png/.pdf`; `figures/rob_summary.png/.pdf`; `figures/prisma_flow.png/.pdf`; `manuscript/manuscript.md` §3 | Forest plot with study-level CIs and pooled diamond; funnel plot with pseudo-CI envelope; RoB traffic-light summary; PRISMA 2020 flow diagram. All deterministically regenerable from `make figures`. |
 | 13d | Describe any methods used to synthesize results and provide a rationale for the choice(s). If meta-analysis was performed, describe the model(s), method(s) to identify the presence and extent of statistical heterogeneity, and software package(s) used. | `manuscript/manuscript.md` §2.7; `meta-analysis/run_meta_analysis.py` | Random-effects (DerSimonian-Laird τ²); Cochran's Q, I², τ², 95% prediction interval; Python `numpy`, `pandas`, `scipy`. Code is open and reproducible. |
-| 13e | Describe any methods used to explore possible causes of heterogeneity among study results (e.g., subgroup analysis, meta-regression). | `manuscript/manuscript.md` §2.7; `prereg/PROSPERO_preregistration.md` §22 | Pre-specified moderators: lab affiliation, stimulus valence, sample population, language, outcome timing, sample-size quartile. Lab-stratified analysis is the headline moderator. |
-| 13f | Describe any sensitivity analyses conducted to assess robustness of the synthesized results. | `manuscript/manuscript.md` §2.7 and §3.5 | Contrast omission, post hoc whole-study omission and descriptive lab strata. |
+| 13e | Describe any methods used to explore possible causes of heterogeneity among study results (e.g., subgroup analysis, meta-regression). | `manuscript/manuscript.md` §2.7; `prereg/PROSPERO_preregistration.md` §22 | The written plan proposed moderators above I² = 50%. The primary I² was 36.2%. The working analysis reports descriptive estimates by laboratory group. |
+| 13f | Describe any sensitivity analyses conducted to assess robustness of the synthesized results. | `manuscript/manuscript.md` §2.7 and §3.3, `meta-analysis/README.md` | Contrast omission and descriptive laboratory groups. Post hoc checks omit whole studies or vary paired correlations and the choice of shared-arm comparison. |
 | 14 | Describe any methods used to assess risk of bias due to missing results in a synthesis (arising from reporting biases). | `manuscript/manuscript.md` §3.5 | Exploratory funnel plot and intercept regression. Standardized outcomes and shared contrasts limit interpretation. |
 | 15 | Describe any methods used to assess certainty (or confidence) in the body of evidence for an outcome. | `manuscript/manuscript.md` §2.6 | GRADE narrative across the body of work. Quantitative GRADE rating not formally tabulated. |
 
@@ -53,13 +55,13 @@ This checklist documents how each PRISMA 2020 item is reported in the open-resea
 |---|------|-------------|-------|
 | 16a | Describe the results of the search and selection process, from the number of records identified in the search to the number of studies included in the review, ideally using a flow diagram. | `figures/prisma_flow.png/.pdf`; `prisma/prisma_counts.txt`; `prisma/prisma_counts.csv`; `manuscript/manuscript.md` §3.1 | PRISMA 2020 flow diagram + structured counts CSV. 1,889 → 1,571 → 282 → 100. |
 | 16b | Cite studies that might appear to meet the inclusion criteria, but which were excluded, and explain why they were excluded. | `manuscript/manuscript.md` §3.5; `data/exclusion_reason_codebook.md` | Notable exclusions discussed: removed Isaacowitz & Eldesouky (2024) as fabricated; flagged Burklund et al. (2024) for COI but included; excluded Birkenmaier et al. (2026 Cognition & Emotion null) is acknowledged in §3.5. |
-| 17 | Cite each included study and present its characteristics. | `references.bib`; `data/screening/included_papers.csv`; `meta-analysis/extracted_effect_sizes.csv`; `supplementary/risk_of_bias.csv` | All 22 canonical-identifiable included studies enumerated with bibtex_key, subset, doi. |
-| 18 | Present assessments of risk of bias for each included study. | `supplementary/risk_of_bias.csv`; `figures/rob_summary.png/.pdf`; `supplementary/risk_of_bias_explanation.md` | Per-domain judgments + traffic-light summary + per-study narrative rationale. |
-| 19 | For all outcomes, present, for each study: (a) summary statistics for each group (where appropriate) and (b) an effect estimate and its precision (e.g., confidence/credible interval), ideally using structured tables or plots. | `meta-analysis/extracted_effect_sizes.csv`; `figures/forest_plot.png/.pdf` | Per-study Hedges' *g* with 95% CI in CSV and forest plot. |
-| 20a | For each synthesis, briefly summarise the characteristics and risk of bias among contributing studies. | `manuscript/manuscript.md` §3.3 | Lab affiliation, design, sample size, RoB rating discussed for the k=8 synthesis. |
+| 17 | Cite each included study and present its characteristics. | `references.bib`; `data/screening/included_papers.csv`; `meta-analysis/extracted_effect_sizes.csv`; `supplementary/risk_of_bias.csv` | The curated list identifies 22 of the 100 historical inclusions. Full paper-level coverage is unavailable. |
+| 18 | Present assessments of risk of bias for each included study. | `supplementary/risk_of_bias.csv`; `figures/rob_summary.png/.pdf`; `supplementary/risk_of_bias_explanation.md` | Judgments are available for some studies. Fitzpatrick 2019 and Matejka 2013 remain unassessed in the pooled set. |
+| 19 | For all outcomes, present, for each study: (a) summary statistics for each group (where appropriate) and (b) an effect estimate and its precision (e.g., confidence/credible interval), ideally using structured tables or plots. | `meta-analysis/extracted_effect_sizes.csv`; `figures/forest_plot.png/.pdf` | Eight contrasts with Hedges’ *g* and 95% intervals. Group-level statistics are incomplete. |
+| 20a | For each synthesis, briefly summarise the characteristics and risk of bias among contributing studies. | `manuscript/manuscript.md` §3.3, `meta-analysis/contrast_sources.csv` | The contrast table links each study to available judgments and identifies missing assessments. |
 | 20b | Present results of all statistical syntheses conducted. If meta-analysis was done, present for each the summary estimate and its precision (e.g., confidence/credible interval) and measures of statistical heterogeneity. If comparing groups, describe the direction of the effect. | `manuscript/manuscript.md` §3.3; `meta-analysis/results_summary.txt` | Pooled *g* = −0.49 [−0.73, −0.26], *p* < .001, *I*² = 36.2%, τ² = 0.040, 95% PI [−1.07, +0.08]. |
 | 20c | Present results of all investigations of possible causes of heterogeneity among study results. | `manuscript/manuscript.md` §3.3, §4.3; `meta-analysis/results_summary.txt` | UCLA-only: *g* = −0.74 [−1.02, −0.47], *I*² = 0%. Independent-only: *g* = −0.23 [−0.51, +0.05], *I*² = 23.6%. |
-| 20d | Present results of all sensitivity analyses conducted to assess the robustness of the synthesized results. | `meta-analysis/leave_one_out.csv` and `meta-analysis/leave_one_study_out.csv` | Estimates range from −0.59 to −0.45 by contrast and −0.59 to −0.39 by study. |
+| 20d | Present results of all sensitivity analyses conducted to assess the robustness of the synthesized results. | `meta-analysis/leave_one_out.csv`, `meta-analysis/leave_one_study_out.csv`, `meta-analysis/assumption_sensitivity.csv` | Estimates range from −0.59 to −0.45 by contrast and −0.59 to −0.39 by study. The post hoc assumption table compares 15 alternative fits with the primary result. |
 | 21 | Present assessments of risk of bias due to missing results (arising from reporting biases) for each synthesis assessed. | `manuscript/manuscript.md` §3.5 and `figures/funnel_plot.png` | Intercept −4.325, SE 1.011, *p* = .0052. This exploratory result cannot establish publication bias. |
 | 22 | Present assessments of certainty (or confidence) in the body of evidence for each outcome assessed. | `manuscript/manuscript.md` §4.1, §4.2 | GRADE-style narrative: peripheral-physiology effect "moderate certainty within paradigm; low certainty across paradigms." |
 
@@ -68,7 +70,7 @@ This checklist documents how each PRISMA 2020 item is reported in the open-resea
 | # | Item | Reported on | Notes |
 |---|------|-------------|-------|
 | 23a | Provide a general interpretation of the results in the context of other evidence. | `manuscript/manuscript.md` §4.1, §4.4 | "What is true" / "Boundary conditions: a calibrated map" sections. |
-| 23b | Discuss any limitations of the evidence included in the review. | `manuscript/manuscript.md` §4.6 | Five enumerated limitations including small-sample fMRI base, single-lab concentration, outcome heterogeneity, k=8 underpower for moderators, English-only inclusion. |
+| 23b | Discuss any limitations of the evidence included in the review. | `manuscript/manuscript.md` §4.6 | Six limitations include small samples, laboratory concentration, outcome choice, shared comparisons, language coverage and single-reviewer screening. |
 | 23c | Discuss any limitations of the review processes used. | `manuscript/manuscript.md` §4.6 (item 6); `prereg/PROSPERO_preregistration.md` §19 (deviation note) | Single-coder screening; no inter-rater agreement available. |
 | 23d | Discuss implications of the results for practice, policy, and future research. | `manuscript/manuscript.md` §4.5, §4.7, §5 | Section 4.5 = clinical translation; §4.7 = methodological recommendations; §5 = future directions. |
 
@@ -78,32 +80,13 @@ This checklist documents how each PRISMA 2020 item is reported in the open-resea
 |---|------|-------------|-------|
 | 24a | Provide registration information for the review, including the register name and registration number, or state that the review was not registered. | `manuscript/manuscript.md` §2.1; `prereg/PROSPERO_preregistration.md` §26 | Protocol authored PROSPERO-compatible (CRD template) but not formally submitted to the PROSPERO registry. The full protocol is open in `prereg/`. |
 | 24b | Indicate where the review protocol can be accessed, or state that a protocol was not prepared. | `prereg/PROSPERO_preregistration.md`; permanent archive at Zenodo DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595) | Open and version-controlled. |
-| 24c | Describe and explain any amendments to information provided at registration or in the protocol. | `prereg/PROSPERO_preregistration.md` §5, §19, §20; `manuscript/manuscript.md` §2.1, §4.6 | One execution deviation: single-coder screening (vs. two-reviewer protocol). Amendment is documented in three places. |
+| 24c | Describe and explain any amendments to information provided at registration or in the protocol. | `prereg/PROSPERO_preregistration.md` §§19–22, `manuscript/manuscript.md` §§2.1, 2.4, 2.7 and 4.6 | One reviewer screened and extracted the data. The primary model treats shared comparisons as independent and omits the planned three-level structure and laboratory clustering. |
 | 25 | Describe sources of financial or non-financial support for the review, and the role of the funders or sponsors in the review. | `prereg/PROSPERO_preregistration.md` §5; `manuscript/manuscript.md` "Funding" footnote | Unfunded. No financial sponsor; the named contact's time was uncompensated. |
 | 26 | Declare any competing interests of review authors. | `prereg/PROSPERO_preregistration.md` §5; `manuscript/manuscript.md` "Conflicts of interest" footnote | No declared competing interests. The Burklund et al. (2024) **included** study has a documented commercial COI (NeuroGen Technologies); the review author has none. |
-| 27 | Report which of the following are publicly available and where they can be found: template data collection forms; data extracted from included studies; data used for all analyses; analytic code; any other materials used in the review. | `README.md` "Data Availability"; `data/README.md`; full repository at https://github.com/mikhaeelatefrizk/affect-labeling-review | All listed items are public under CC-BY-4.0 (data) / CC-BY-4.0 (manuscript) / MIT (code). |
+| 27 | Report which of the following are publicly available and where they can be found: template data collection forms; data extracted from included studies; data used for all analyses; analytic code; any other materials used in the review. | `README.md`, `data/README.md`, `manuscript/manuscript.md` under Data and code availability | Public materials include the aggregate flow counts, reconstructed log, saved effect sizes and code. The original paper-level decisions and database exports are unavailable. |
 
 ---
 
-## Self-assessment summary
+## Scope of the checklist
 
-| Section | Items reported | Items partially reported | Items not reported |
-|---------|---------------:|-------------------------:|-------------------:|
-| Title (1) | 1 | 0 | 0 |
-| Abstract (2) | 1 | 0 | 0 |
-| Introduction (3–4) | 2 | 0 | 0 |
-| Methods (5–15) | 18 | 0 | 0 |
-| Results (16–22) | 9 | 0 | 0 |
-| Discussion (23) | 4 | 0 | 0 |
-| Other (24–27) | 6 | 0 | 0 |
-| **Total** | **42 / 42** | **0** | **0** |
-
-All 42 PRISMA 2020 items are reported in the open-research package, with explicit acknowledgement of the single-coder execution deviation (items 8, 9, 24c) and the GRADE simplification (items 15, 22).
-
-## Re-checklist on data updates
-
-When the screening corpus, included-papers list, or risk-of-bias judgments are amended in a future revision (e.g., a v1.1.0 release), this checklist should be re-walked, and items 16a, 17, 18, 20b, and 24c re-examined.
-
----
-
-*This checklist is part of the open-research package archived at Zenodo DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595). Last updated for v1.1.1 (September 2026).*
+The 42 entries point to the available records. A reference to a file does not establish complete reporting or independent validation. In particular, the original screening decisions, the remaining inclusion records and some risk-of-bias assessments are unavailable. Revisit items 16–20 and 24 when those records or the analysis change.

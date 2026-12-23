@@ -16,9 +16,20 @@ Eight contrasts from six studies give **Hedges’ g = −0.49** for peripheral r
 | [Omit one contrast](meta-analysis/leave_one_out.csv) | g from −0.59 to −0.45 | Each fit removes one row. |
 | [Omit one study](meta-analysis/leave_one_study_out.csv) | g from −0.59 to −0.39 | Removing all three Kircanski contrasts together produces the least negative estimate. |
 
+The [post hoc sensitivity table](meta-analysis/README.md#check-the-assumptions)
+keeps all six studies. It varies the assumed correlation for the two paired studies
+and shows each choice of a single Kircanski comparison alongside the original model.
+
 **Correction since the archived preprint.** The earlier regression reported the slope’s p-value for the intercept. The corrected exploratory intercept test gives p = .0052. Few studies, shared comparisons and dependence between standardized effects and standard errors limit interpretation. This diagnostic cannot establish publication bias. The pooled estimate is unchanged. See [methods and sources](docs/methodology-deep-dive.md).
 
 ## Trace a result to its source
+
+**Working-copy corrections.** The [manuscript](manuscript/manuscript.md) now rounds
+Table 1 directly from the computed values. Its table note and the
+[effect-size CSV](meta-analysis/extracted_effect_sizes.csv) flag an unresolved
+[Tabibnia extraction discrepancy](docs/methodology-deep-dive.md#tabibnia-extraction-check).
+The numerical inputs and primary results are unchanged. These edits postdate
+the [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449).
 
 For each of the eight contrasts, [contrast_sources.csv](meta-analysis/contrast_sources.csv)
 links the effect-size row to its publication, the reconstructed PubMed match and the
@@ -49,7 +60,7 @@ python -B -m unittest discover -s tests
 python scripts/reproduce.py verify
 ```
 
-The verifier rebuilds in a temporary directory, compares twelve text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
+The verifier rebuilds in a temporary directory, compares thirteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
 
 [Reproduction guide](docs/reproducibility-guide.md) · [Analysis code](meta-analysis/) · [Search strategy](data/searches/search_strategy.md) · [Risk of bias](supplementary/) · [PRISMA checklist](prisma/PRISMA_2020_checklist.md) · [Guides for readers](docs/)
 

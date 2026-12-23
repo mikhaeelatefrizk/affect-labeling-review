@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
+from scipy.optimize import brentq
 
 # All eight Cohen's d values are extracted from published reports (Kircanski
 # 2012 reports d directly). Where only F, t, or condition means and SDs were
@@ -59,8 +60,10 @@ studies = [
     dict(study_id="tabibnia2008", study="Tabibnia 2008 (Exp 2: neg-label vs. exposure)", year=2008,
          lab="UCLA", n1=17, n2=15, d=-0.923, design="between",
          derivation="extracted",
-         note="SCR Day 8; reported as t(32)=2.61, but n1=17/n2=15 gives df=30; "
-         "d is back-computed consistently with n"),
+         note="SCR Day 8. The extraction records t(32)=2.61. With n1=17 and n2=15, "
+         "the standard independent-groups conversion gives df=30 and signed "
+         "d=-0.924582 from the displayed t. The saved d=-0.923 is retained. "
+         "The unrounded t and the reason for the df difference are unknown."),
     dict(study_id="niles2015", study="Niles 2015 (SCR-NS, recovery)", year=2015, lab="UCLA",
          n1=20, n2=20, d=-0.691, design="between", derivation="extracted",
          note="NS-SCR during recovery; reconstructed from t,df"),
@@ -111,7 +114,10 @@ def hedges_correction(n1, n2, design="between"):
     return 1 - 3 / (4 * df_eff - 1)
 
 
-def se_d(d, n1, n2, design="between", r=0.5):
+PRIMARY_PAIRED_R = 0.5
+
+
+def se_d(d, n1, n2, design="between", r=PRIMARY_PAIRED_R):
     """Published standard-error approximation, assuming r=0.5 for paired data."""
     _check_design(n1, n2, design)
     if isinstance(d, bool) or not isinstance(d, Real) or not np.isfinite(d):
@@ -124,7 +130,7 @@ def se_d(d, n1, n2, design="between", r=0.5):
     return np.sqrt((1 / n + d**2 / (2 * n)) * 2 * (1 - r))
 
 
-def effect_sizes(rows):
+def effect_sizes(rows, *, paired_r=PRIMARY_PAIRED_R):
     """Validate the hand-entered contrasts before computing their weights."""
     labels = set()
     rows = list(rows)
@@ -152,7 +158,7 @@ def effect_sizes(rows):
         raise ValueError("contrasts from the same study must agree on year and lab")
     df["J"] = df.apply(lambda r: hedges_correction(r.n1, r.n2, r.design), axis=1)
     df["g"] = df["d"] * df["J"]
-    df["se_g"] = df.apply(lambda r: se_d(r.d, r.n1, r.n2, r.design) * r.J, axis=1)
+    df["se_g"] = df.apply(lambda r: se_d(r.d, r.n1, r.n2, r.design, r=paired_r) * r.J, axis=1)
     df["var_g"] = df["se_g"] ** 2
     df["w_fixed"] = 1 / df["var_g"]
     df["ci_lo"] = df["g"] - 1.96 * df["se_g"]
@@ -193,7 +199,11 @@ def random_effects(g, var):
     p = 2 * stats.norm.sf(abs(z))
     I2 = max(0, (Q - df_q) / Q) * 100 if Q > 0 else 0
     H2 = Q / df_q if df_q > 0 else 1
-    t_crit = stats.t.ppf(0.975, df_q - 1) if df_q > 1 else 1.96
+    # Inverse t implementations can differ in the ninth decimal between SciPy
+    # versions. Solve the same tail probability directly for reproducible CSVs.
+    # The largest critical value for integer df >= 1 is about 12.71 (df = 1).
+    t_crit = brentq(lambda x: stats.t.sf(x, df_q - 1) - .025, 0., 16.,
+                    xtol=1e-14) if df_q > 1 else 1.96
     pi_lo = g_r - t_crit * np.sqrt(tau2 + se_r**2)
     pi_hi = g_r + t_crit * np.sqrt(tau2 + se_r**2)
     return dict(g=g_r, se=se_r, ci_lo=ci_lo, ci_hi=ci_hi, z=z, p=p,
@@ -214,6 +224,35 @@ def leave_one_out(df, *, by_study=False):
         row.update(g=res["g"], ci_lo=res["ci_lo"], ci_hi=res["ci_hi"])
         loo.append(row)
     return pd.DataFrame(loo)
+
+
+def assumption_sensitivity(rows):
+    """Cross paired-data assumptions with each choice of one shared-arm contrast.
+
+    The all-three rows retain the published independence assumption. The other
+    rows keep one comparison per study without estimating a shared-arm covariance.
+    """
+    rows = list(rows)
+    results = []
+    for paired_r in (0.0, 0.25, PRIMARY_PAIRED_R, 0.75):
+        df = effect_sizes(rows, paired_r=paired_r)
+        shared = df["study_id"].eq("kircanski2012")
+        if shared.sum() != 3 or df.loc[~shared, "study_id"].duplicated().any():
+            raise ValueError("review the sensitivity design: expected three Kircanski "
+                             "contrasts and one comparison per other study")
+        for choice in [None, *df.loc[shared, "study"]]:
+            kept = df if choice is None else df.loc[~shared | df["study"].eq(choice)]
+            fit = random_effects(kept["g"], kept["var_g"])
+            reference = paired_r == PRIMARY_PAIRED_R and choice is None
+            results.append(dict(
+                scenario="primary_reference" if reference else "post_hoc",
+                paired_r=paired_r, kircanski_contrast=choice or "all_three",
+                studies=kept["study_id"].nunique(), contrasts=fit["k"],
+                g=fit["g"], ci_lo=fit["ci_lo"], ci_hi=fit["ci_hi"],
+                pi_lo=fit["pi_lo"], pi_hi=fit["pi_hi"],
+                I2_percent=fit["I2"], tau2=fit["tau2"],
+            ))
+    return pd.DataFrame(results)
 
 
 def eggers_test(g, se):
@@ -249,6 +288,7 @@ def main():
     indep = random_effects(df.loc[~is_ucla, "g"], df.loc[~is_ucla, "var_g"])
     loo_df = leave_one_out(df)
     study_loo_df = leave_one_out(df, by_study=True)
+    assumptions = assumption_sensitivity(studies)
     egger = eggers_test(df["g"], df["se_g"])
     egger_report = (f"Egger's intercept = {egger['intercept']:.3f}, SE = {egger['se']:.3f}, "
                     f"t({egger['df']}) = {egger['t']:.3f}, {format_p(egger['p'])}")
@@ -298,6 +338,8 @@ def main():
     df.drop(columns="study_id").to_csv(outdir / "extracted_effect_sizes.csv", index=False, lineterminator="\n")
     loo_df.to_csv(outdir / "leave_one_out.csv", index=False, lineterminator="\n")
     study_loo_df.to_csv(outdir / "leave_one_study_out.csv", index=False, lineterminator="\n")
+    assumptions.to_csv(outdir / "assumption_sensitivity.csv", index=False,
+                       float_format="%.12g", lineterminator="\n")
     with open(outdir / "results_summary.txt", "w", encoding="utf-8", newline="\n") as f:
         f.write("RANDOM-EFFECTS META-ANALYSIS - AFFECT LABELING / PHYSIOLOGY\n")
         f.write("=" * 60 + "\n\n")

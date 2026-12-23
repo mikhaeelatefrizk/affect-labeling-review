@@ -25,9 +25,9 @@
 
 > "From inception through the date of the final search; re-run within 14 days of manuscript submission."
 
-— PROSPERO §7
+— [Written protocol](../../prereg/PROSPERO_preregistration.md) §7
 
-The canonical record reports the search window as Q1–Q2 2026 (consistent with the manuscript and preregistration "Last updated: April 2026" timestamp). The original search log did not preserve a single exact ISO date for the final search.
+The historical search window is Q1–Q2 2026. The manuscript gives 30 June as the end of that window. The original log does not preserve the exact final search date. The protocol used the PROSPERO template and was never submitted to the registry.
 
 ## Search query (canonical)
 
