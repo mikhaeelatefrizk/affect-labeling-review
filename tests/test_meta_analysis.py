@@ -94,6 +94,15 @@ class MetaAnalysisTests(unittest.TestCase):
         # For k=3 the prediction interval uses Student t with 1 df.
         self.assertAlmostEqual(result["pi_hi"], 3 + 12.7062047364 * np.sqrt(3 + 4 / 3))
 
+    def test_prediction_limits_use_the_same_tail_across_study_counts(self):
+        for k in (3, 4, 6, 8):
+            with self.subTest(k=k):
+                fit = analysis.random_effects(np.arange(k), np.ones(k))
+                scale = np.sqrt(fit["tau2"] + fit["se"] ** 2)
+                for limit in ("pi_lo", "pi_hi"):
+                    critical = abs(fit[limit] - fit["g"]) / scale
+                    self.assertAlmostEqual(stats.t.sf(critical, k - 2), .025, places=14)
+
     def test_homogeneous_contrasts_and_small_tail_probability(self):
         result = analysis.random_effects([8, 8, 8], [1, 1, 1])
         self.assertEqual(result["Q"], 0)

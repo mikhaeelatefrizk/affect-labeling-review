@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
+from scipy.optimize import brentq
 
 # All eight Cohen's d values are extracted from published reports (Kircanski
 # 2012 reports d directly). Where only F, t, or condition means and SDs were
@@ -198,7 +199,11 @@ def random_effects(g, var):
     p = 2 * stats.norm.sf(abs(z))
     I2 = max(0, (Q - df_q) / Q) * 100 if Q > 0 else 0
     H2 = Q / df_q if df_q > 0 else 1
-    t_crit = stats.t.ppf(0.975, df_q - 1) if df_q > 1 else 1.96
+    # Inverse t implementations can differ in the ninth decimal between SciPy
+    # versions. Solve the same tail probability directly for reproducible CSVs.
+    # The largest critical value for integer df >= 1 is about 12.71 (df = 1).
+    t_crit = brentq(lambda x: stats.t.sf(x, df_q - 1) - .025, 0., 16.,
+                    xtol=1e-14) if df_q > 1 else 1.96
     pi_lo = g_r - t_crit * np.sqrt(tau2 + se_r**2)
     pi_hi = g_r + t_crit * np.sqrt(tau2 + se_r**2)
     return dict(g=g_r, se=se_r, ci_lo=ci_lo, ci_hi=ci_hi, z=z, p=p,
