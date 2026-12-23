@@ -255,6 +255,38 @@ def assumption_sensitivity(rows):
     return pd.DataFrame(results)
 
 
+def assumption_tables(rows):
+    """Return the original grid and the post hoc Tabibnia omission check (v1)."""
+    rows = list(rows)
+    target = "tabibnia2008"
+    remaining = [row for row in rows if row["study_id"] != target]
+    if len(rows) - len(remaining) != 1:
+        raise ValueError("Tabibnia omission v1 requires exactly one tabibnia2008 contrast")
+    original = assumption_sensitivity(rows)
+    keys = ["paired_r", "kircanski_contrast"]
+    full = original.set_index(keys, verify_integrity=True)
+    without = assumption_sensitivity(remaining).set_index(keys, verify_integrity=True)
+    if (len(full) != 16 or len(without) != 16 or not full.index.isin(without.index).all()
+            or not full.studies.eq(6).all() or not without.studies.eq(5).all()):
+        raise ValueError("review the Tabibnia omission v1 design: expected 16 paired fits "
+                         "with six studies before omission and five after")
+
+    # Align by both scenario keys. Never infer a pair from row order.
+    paired = full[["scenario"]].rename(columns={"scenario": "full_scenario"})
+    paired["omitted_study_id"] = target
+    for field in ("studies", "contrasts", "g", "ci_lo", "ci_hi", "pi_lo", "pi_hi"):
+        paired["full_" + field] = full[field]
+        paired["without_" + field] = without[field]
+        if field not in ("studies", "contrasts"):
+            paired["delta_" + field] = without[field] - full[field]
+    for interval in ("ci", "pi"):
+        for prefix, fit in (("full", full), ("without", without)):
+            paired[f"{prefix}_{interval}_includes_zero"] = (
+                (fit[interval + "_lo"] <= 0) & (fit[interval + "_hi"] >= 0)
+            )
+    return original, paired.reset_index()
+
+
 def eggers_test(g, se):
     """Test the intercept in the unweighted regression of g/SE on 1/SE.
 
@@ -288,7 +320,7 @@ def main():
     indep = random_effects(df.loc[~is_ucla, "g"], df.loc[~is_ucla, "var_g"])
     loo_df = leave_one_out(df)
     study_loo_df = leave_one_out(df, by_study=True)
-    assumptions = assumption_sensitivity(studies)
+    assumptions, omission = assumption_tables(studies)
     egger = eggers_test(df["g"], df["se_g"])
     egger_report = (f"Egger's intercept = {egger['intercept']:.3f}, SE = {egger['se']:.3f}, "
                     f"t({egger['df']}) = {egger['t']:.3f}, {format_p(egger['p'])}")
@@ -340,6 +372,8 @@ def main():
     study_loo_df.to_csv(outdir / "leave_one_study_out.csv", index=False, lineterminator="\n")
     assumptions.to_csv(outdir / "assumption_sensitivity.csv", index=False,
                        float_format="%.12g", lineterminator="\n")
+    omission.to_csv(outdir / "tabibnia_omission_v1.csv", index=False,
+                    float_format="%.12g", lineterminator="\n")
     with open(outdir / "results_summary.txt", "w", encoding="utf-8", newline="\n") as f:
         f.write("RANDOM-EFFECTS META-ANALYSIS - AFFECT LABELING / PHYSIOLOGY\n")
         f.write("=" * 60 + "\n\n")

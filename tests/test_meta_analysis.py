@@ -4,11 +4,13 @@ import csv
 from contextlib import redirect_stdout
 from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
+from math import fsum, sqrt
 from pathlib import Path
 import runpy
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from scipy import stats
@@ -182,6 +184,87 @@ class MetaAnalysisTests(unittest.TestCase):
             with self.subTest(n=len(rows)), self.assertRaisesRegex(ValueError, "sensitivity design"):
                 analysis.assumption_sensitivity(rows)
 
+    def test_tabibnia_pairs_against_saved_grid_and_scalar_refits(self):
+        with (SCRIPT.parent / "assumption_sensitivity.csv").open(encoding="utf-8", newline="") as f:
+            saved = {(float(r["paired_r"]), r["kircanski_contrast"]): r for r in csv.DictReader(f)}
+        _, pairs = analysis.assumption_tables(reversed(analysis.studies))
+        self.assertEqual(len(pairs), 16)
+        self.assertCountEqual(zip(pairs.paired_r, pairs.kircanski_contrast), saved.keys())
+        for row in pairs.itertuples():
+            key = (row.paired_r, row.kircanski_contrast)
+            with self.subTest(key=key):
+                self.assertEqual(row.full_scenario, saved[key]["scenario"])
+                self.assertEqual(row.omitted_study_id, "tabibnia2008")
+                self.assertEqual((row.full_studies, row.without_studies), (6, 5))
+                self.assertEqual(row.full_contrasts, int(saved[key]["contrasts"]))
+                # Rebuild the five-study fit with scalar sums, independent of
+                # the production fitter, starting with the original variances.
+                kept = [(r.g, r.var_g * (2 * (1 - row.paired_r) if r.design == "within" else 1))
+                        for r in self.df.itertuples() if r.study_id != "tabibnia2008"
+                        and (r.study_id != "kircanski2012" or key[1] in ("all_three", r.study))]
+                k = len(kept)
+                self.assertEqual(row.without_contrasts, k)
+                self.assertEqual(row.full_contrasts - k, 1)
+                total = fsum(1 / v for _, v in kept)
+                fixed = fsum(g / v for g, v in kept) / total
+                q = fsum((g - fixed) ** 2 / v for g, v in kept)
+                c = total - fsum(1 / v**2 for _, v in kept) / total
+                tau2 = max(0, (q - (k - 1)) / c)
+                weight = fsum(1 / (v + tau2) for _, v in kept)
+                mean = fsum(g / (v + tau2) for g, v in kept) / weight
+                self.assertAlmostEqual(row.without_g, mean, places=11)
+                for side, sign in (("lo", -1), ("hi", 1)):
+                    ci = getattr(row, "without_ci_" + side)
+                    pi = getattr(row, "without_pi_" + side)
+                    self.assertAlmostEqual(ci, mean + sign * 1.96 / sqrt(weight), places=11)
+                    quantile = sign * (pi - mean) / sqrt(tau2 + 1 / weight)
+                    self.assertAlmostEqual(stats.t.sf(quantile, k - 2), .025, places=11)
+                for field in ("g", "ci_lo", "ci_hi", "pi_lo", "pi_hi"):
+                    full = getattr(row, "full_" + field)
+                    self.assertAlmostEqual(full, float(saved[key][field]), places=10)
+                    self.assertAlmostEqual(getattr(row, "delta_" + field),
+                                           getattr(row, "without_" + field) - full, places=11)
+                for name in ("full_ci", "without_ci", "full_pi", "without_pi"):
+                    includes = getattr(row, name + "_lo") <= 0 <= getattr(row, name + "_hi")
+                    self.assertEqual(getattr(row, name + "_includes_zero"), includes)
+
+    def test_tabibnia_reference_matches_earlier_whole_study_omission(self):
+        with (SCRIPT.parent / "leave_one_study_out.csv").open(encoding="utf-8", newline="") as f:
+            original, = (r for r in csv.DictReader(f) if r["omitted"] == "tabibnia2008")
+        with (SCRIPT.parent / "tabibnia_omission_v1.csv").open(encoding="utf-8", newline="") as f:
+            pairs = list(csv.DictReader(f))
+        reference, = (r for r in pairs if r["full_scenario"] == "primary_reference")
+        for field in ("g", "ci_lo", "ci_hi"):
+            self.assertAlmostEqual(float(reference["without_" + field]), float(original[field]), places=10)
+        changed = [(r["paired_r"], r["kircanski_contrast"]) for r in pairs
+                   if r["full_pi_includes_zero"] != r["without_pi_includes_zero"]]
+        self.assertEqual(changed, [("0.25", "all_three")])
+
+    def test_tabibnia_omission_rejects_missing_or_repeated_target(self):
+        target, = (r for r in analysis.studies if r["study_id"] == "tabibnia2008")
+        for rows in ([r for r in analysis.studies if r != target], [*analysis.studies, target]):
+            with self.subTest(n=len(rows)), self.assertRaisesRegex(ValueError, "exactly one tabibnia2008"):
+                analysis.assumption_tables(rows)
+
+    def test_tabibnia_pairs_by_keys_and_counts_zero_endpoints(self):
+        full = analysis.assumption_sensitivity(analysis.studies)
+        reduced = analysis.assumption_sensitivity(
+            r for r in analysis.studies if r["study_id"] != "tabibnia2008"
+        )
+        # Synthetic boundary cases and a reversed refit order, without changing inputs.
+        reduced.loc[0, "ci_hi"] = 0.0
+        reduced.loc[1, "pi_lo"] = 0.0
+        backwards = reduced.iloc[::-1].reset_index(drop=True)
+        with patch.object(analysis, "assumption_sensitivity", side_effect=[full, backwards]):
+            _, pairs = analysis.assumption_tables(analysis.studies)
+        np.testing.assert_array_equal(pairs.without_g, reduced.g)
+        self.assertTrue(pairs.without_ci_includes_zero.iloc[0])
+        self.assertTrue(pairs.without_pi_includes_zero.iloc[1])
+        backwards.loc[0, "kircanski_contrast"] = "unexpected comparison"
+        with patch.object(analysis, "assumption_sensitivity", side_effect=[full, backwards]):
+            with self.assertRaisesRegex(ValueError, "16 paired fits"):
+                analysis.assumption_tables(analysis.studies)
+
     def test_egger_reports_intercept_test_against_independent_ols(self):
         # Reconstruct both coefficients and their covariance without linregress.
         g, se = self.df.g.to_numpy(), self.df.se_g.to_numpy()
@@ -226,7 +309,7 @@ class MetaAnalysisTests(unittest.TestCase):
             self.assertNotIn("p = 0.0470", report)
             for filename in ("extracted_effect_sizes.csv", "leave_one_out.csv",
                              "leave_one_study_out.csv", "assumption_sensitivity.csv",
-                             "results_summary.txt"):
+                             "tabibnia_omission_v1.csv", "results_summary.txt"):
                 content = (directory / filename).read_bytes()
                 self.assertNotIn(b"\r", content)
                 self.assertEqual(content, (SCRIPT.parent / filename).read_bytes(), filename)
