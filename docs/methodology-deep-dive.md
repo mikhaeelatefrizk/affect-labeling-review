@@ -12,12 +12,16 @@ References: Hedges (1981); Borenstein, Hedges, Higgins, & Rothstein (2009).
 
 ### Tabibnia extraction check
 
-The corrected [CSV note](../meta-analysis/extracted_effect_sizes.csv) and working manuscript flag a discrepancy in the saved extraction for Tabibnia 2008, experiment 2. The extraction lists *t*(32) = 2.61 and group sizes 17 and 15. Using the standard independent-groups conversion with the direction coded as in the review gives
+In [Experiment 2 of Tabibnia, Lieberman and Craske (2008)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4727455/), the authors give the group assignments on p. 312 under *Participants*. Of 48 participants, 17 were assigned to unrelated negative labels, 15 to exposure only and 16 to neutral labels. These are allocation counts. The authors state that the skin conductance response (SCR) analyses adjusted for gender.
 
-- *df* = 17 + 15 − 2 = 30, compared with 32 in the note.
+On p. 313 under *Results, SCR*, the authors report *t*(32) = 2.61 for the Day 8 comparison of unrelated negative labels with exposure only for previously exposed pictures. The report does not specify enough detail to reconstruct the exact pairwise test or its analysis sample.
+
+As a check on the [saved extraction](../meta-analysis/extracted_effect_sizes.csv), applying an unadjusted independent-groups conversion to the allocation counts and displayed *t* gives the following values in the review’s direction.
+
+- *df* = 17 + 15 − 2 = 30, compared with 32 in the report.
 - *d* = −2.61 × √(1/17 + 1/15) ≈ −0.924582, which rounds to −0.925 at three decimals. The stored input is −0.923.
 
-The displayed *t* has only two decimals. Rounding could explain the small difference in *d* but cannot explain the degrees of freedom. The unrounded statistic and the reason for the discrepancy are unavailable in the saved extraction. Check the sample, test and precision in the original report before revising the input. The working copy retains *d* = −0.923 and the same model outputs. This is an internal consistency check of the review’s data.
+The displayed *t* has only two decimals. Rounding could explain the small difference in *d* but cannot explain the degrees of freedom. The unrounded statistic and the reason for the discrepancy remain unresolved. The calculation above cannot verify the original test or the stored effect size. The working copy retains *d* = −0.923 and the same model outputs.
 
 ---
 
