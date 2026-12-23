@@ -40,6 +40,7 @@ TABLES = (
     "data/screening/match_audit.csv",
     "meta-analysis/extracted_effect_sizes.csv",
     "meta-analysis/contrast_sources.csv",
+    "meta-analysis/study_weights_v1.csv",
     "meta-analysis/leave_one_out.csv",
     "meta-analysis/leave_one_study_out.csv",
     "meta-analysis/assumption_sensitivity.csv",

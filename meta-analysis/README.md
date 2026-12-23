@@ -18,6 +18,7 @@ explains why the saved numerical input remains unchanged.
 | [`leave_one_study_out.csv`](leave_one_study_out.csv) | Omits each entire study in turn. Kircanski 2012 contributes three contrasts. |
 | [`assumption_sensitivity.csv`](assumption_sensitivity.csv) | Keeps all six studies and varies the paired correlation and the choice of Kircanski comparison. |
 | [`tabibnia_omission_v1.csv`](tabibnia_omission_v1.csv) | Compares each of those 16 fits with a refit that omits the unresolved Tabibnia extraction. |
+| [`study_weights_v1.csv`](study_weights_v1.csv) | Shows how the six studies contribute to the primary and laboratory-group estimates, with their recorded bias assessments and snapshot matches. |
 
 The [intercept test](../docs/methodology-deep-dive.md) uses the intercept standard error. The corrected exploratory *p* is .0052. The pooled model still treats shared comparisons as independent.
 
@@ -29,12 +30,51 @@ Random-effects meta-analysis (DerSimonian-Laird τ²) of *k* = 8 effect sizes fr
 - 95% prediction interval [−1.07, +0.08] **crosses zero** — a new study could plausibly observe an effect in either direction.
 - *I*² = 36.2%; τ² = 0.040
 
-Pre-specified lab-stratified moderator analysis:
+The descriptive laboratory-group estimates each cover three studies.
 
 - **UCLA Lieberman/Craske axis only:** *g* = **−0.74**, 95% CI [−1.02, −0.47], *k* = 5, *I*² = 0%
-- **Independent laboratories only:** *g* = **−0.23**, 95% CI [−0.51, +0.05], *k* = 3, *I*² = 23.6% — non-significant; CI crosses zero
+- **Other laboratories:** *g* = **−0.23**, 95% CI [−0.51, +0.05], *k* = 3, *I*² = 23.6%. The interval includes zero.
 
-The 0.52 g-unit gap between strata is the single most informative result in the review. See [`docs/methodology-deep-dive.md`](../docs/methodology-deep-dive.md) for the full reasoning behind the lab-stratified analysis.
+The 0.52 *g*-unit gap uses unrounded estimates. The [protocol](../prereg/PROSPERO_preregistration.md)
+listed laboratory affiliation as a potential moderator. Primary I² was below its
+threshold of more than 50%. The review did not fit the proposed three-level
+model. Differences in design and outcomes also limit [interpretation](../docs/methodology-deep-dive.md).
+
+## How much weight does each study carry?
+
+The [weight audit](study_weights_v1.csv) describes the three existing fits.
+It was added after the archived preprint. Select **one** `fit` at a time.
+The six `primary` rows cover all studies. The three `UCLA` rows and three
+`other_labs` rows show the same studies in their respective group fits.
+
+| Check | Primary | UCLA | Other labs |
+| --- | ---: | ---: | ---: |
+| Share of weight from Kircanski’s three shared-arm contrasts | 32.1% | 64.8% | — |
+| Share of weight from studies marked “Not assessed” | 36.7% | 0% | 76.9% |
+
+Fitzpatrick and Matejka lack recorded risk-of-bias judgments. Neither has
+been rated high or low. Filtering `bias_overall` to `Not assessed` and
+summing `weight_percent` within each fit reproduces the second row.
+Use `study_id` to look up the [source rows](contrast_sources.csv). The three
+Kircanski rows already contribute to one study total per fit. Joining that
+total back to every contrast before summing would triple its weight.
+`snapshot_match` records the later PubMed linkage independently of bias
+assessment. Unmatched and unassessed studies remain in the model.
+
+For each fit, use its own `tau2` and the [contrast variances](extracted_effect_sizes.csv).
+For contrast *i*, calculate `w_i = 1 / (var_g_i + tau2)`. The CSV's `w_fixed`
+omits `tau2`. Let `W` be the sum of all `w_i` in that fit.
+
+- `random_weight` sums `w_i` over the study's contrasts. `weight_percent`
+  is `100 × random_weight / W`. These percentages sum to 100 within the fit.
+- `g_contribution` sums `w_i × g_i / W` over the same contrasts. Add the
+  signed contributions to recover the pooled *g*, allowing for 12-significant-digit
+  rounding. To measure the change after removing a study, use the separate
+  [whole-study refits](leave_one_study_out.csv).
+
+The model still treats the three shared-arm comparisons as independent.
+Weight reflects the model's precision assumptions. It does not measure
+study quality, participant counts or the probability of bias.
 
 ## How to re-run
 
@@ -43,6 +83,11 @@ python meta-analysis/run_meta_analysis.py
 ```
 
 Output includes the effect sizes, four sensitivity tables, `results_summary.txt` and the forest and funnel plots in [`figures/`](../figures/). Figure bytes can vary by system.
+
+To rebuild the crosswalk and weight audit from saved inputs, run
+`python scripts/build_contrast_sources.py` from the repository root.
+Use `python scripts/reproduce.py verify` to check all tables without
+overwriting the saved files.
 
 ## Check the assumptions
 
@@ -103,7 +148,9 @@ and cannot establish replication rates or probabilities.
 
 ## How to add a new study
 
-See [`docs/extending-the-corpus.md`](../docs/extending-the-corpus.md) §D. In short: add a row to the `studies = [...]` list at the top of `run_meta_analysis.py`, re-run.
+See [`docs/extending-the-corpus.md`](../docs/extending-the-corpus.md) §D.
+Review the source joins, expected study and contrast counts, and audit
+version before rebuilding with different studies.
 
 ## Trace a contrast
 

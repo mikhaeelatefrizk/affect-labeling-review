@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+import math
+import runpy
 import tempfile
 import unittest
 from collections import Counter
@@ -14,6 +16,7 @@ from scripts import reproduce
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = "meta-analysis/contrast_sources.csv"
+WEIGHTS = "meta-analysis/study_weights_v1.csv"
 
 
 def records(name: str) -> list[dict[str, str]]:
@@ -92,15 +95,130 @@ class ContrastSourceTests(unittest.TestCase):
                 ):
                     trace.link_contrasts(entries, papers, ratings, {}, "2026-01-01")
 
-    def test_stale_crosswalk_fails_isolated_verification(self) -> None:
+    def test_stale_crosswalk_or_weights_fail_isolated_verification(self) -> None:
         self.assertIn("scripts/build_contrast_sources.py", reproduce.STEPS)
-        self.assertIn(OUTPUT, reproduce.TABLES)
         with tempfile.TemporaryDirectory() as name:
             dirty = Path(name)
             for table in reproduce.TABLES:
                 (dirty / table).parent.mkdir(exist_ok=True, parents=True)
                 (dirty / table).write_bytes((ROOT / table).read_bytes())
-            (dirty / OUTPUT).write_bytes(b"wrong links")
-            with self.assertRaisesRegex(ValueError, "contrast_sources.csv"):
-                reproduce.verify(dirty, ROOT)
-            self.assertEqual((dirty / OUTPUT).read_bytes(), b"wrong links")
+            for table in (OUTPUT, WEIGHTS):
+                with self.subTest(table=table):
+                    self.assertIn(table, reproduce.TABLES)
+                    (dirty / table).write_bytes(b"stale")
+                    with self.assertRaisesRegex(ValueError, table):
+                        reproduce.verify(dirty, ROOT)
+                    self.assertEqual((dirty / table).read_bytes(), b"stale")
+                    (dirty / table).write_bytes((ROOT / table).read_bytes())
+
+
+class StudyWeightTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = runpy.run_path(str(ROOT / "meta-analysis/run_meta_analysis.py"))
+        cls.links = records(OUTPUT)
+        cls.audit = records(WEIGHTS)
+
+    def test_saved_weights_reconstruct_each_fit_from_verbatim_effect_rows(self):
+        # Derive tau² and weights independently of the generator and its model code.
+        links = {row["study"]: row for row in self.links}
+        effects = records("meta-analysis/extracted_effect_sizes.csv")
+        by_fit = {
+            "primary": effects,
+            "UCLA": [r for r in effects if r["lab"] == "UCLA"],
+            "other_labs": [r for r in effects if r["lab"] != "UCLA"],
+        }
+        self.assertEqual(
+            Counter(r["fit"] for r in self.audit),
+            {"primary": 6, "UCLA": 3, "other_labs": 3},
+        )
+        for fit, rows in by_fit.items():
+            fixed = [1 / float(r["var_g"]) for r in rows]
+            g = [float(r["g"]) for r in rows]
+            mean = sum(w * x for w, x in zip(fixed, g)) / sum(fixed)
+            q = sum(w * (x - mean) ** 2 for w, x in zip(fixed, g))
+            c = sum(fixed) - sum(w * w for w in fixed) / sum(fixed)
+            tau2 = max(0, (q - len(rows) + 1) / c)
+            weights = [1 / (float(r["var_g"]) + tau2) for r in rows]
+            ids = [links[r["study"]]["study_id"] for r in rows]
+            saved = {r["study_id"]: r for r in self.audit if r["fit"] == fit}
+            self.assertEqual(set(saved), set(ids))
+            self.assertNotIn("mcrae2010", saved)
+            for key, row in saved.items():
+                group = [i for i, study_id in enumerate(ids) if key == study_id]
+                weight = sum(weights[i] for i in group)
+                subtotal = sum(weights[i] * g[i] for i in group)
+                self.assertEqual(int(row["contrasts_in_study"]), len(group))
+                for i in group:
+                    source = links[rows[i]["study"]]
+                    self.assertEqual(row["bias_overall"], source["bias_overall"])
+                    self.assertEqual(row["snapshot_match"], source["snapshot_match"])
+                self.assertAlmostEqual(float(row["tau2"]), tau2, places=12)
+                self.assertAlmostEqual(float(row["random_weight"]), weight, places=9)
+                self.assertAlmostEqual(
+                    float(row["weight_percent"]), 100 * weight / sum(weights), places=9
+                )
+                self.assertAlmostEqual(
+                    float(row["g_contribution"]), subtotal / sum(weights), places=11
+                )
+            self.assertAlmostEqual(
+                sum(float(r["weight_percent"]) for r in saved.values()), 100
+            )
+            pooled = sum(float(r["g_contribution"]) for r in saved.values())
+            self.assertAlmostEqual(
+                pooled, sum(w * x for w, x in zip(weights, g)) / sum(weights), places=11
+            )
+            self.assertEqual(
+                f"{pooled:.3f}",
+                {"primary": "-0.493", "UCLA": "-0.745", "other_labs": "-0.227"}[fit],
+            )
+            unassessed = sum(
+                float(r["weight_percent"])
+                for r in saved.values()
+                if r["bias_overall"] == "Not assessed"
+            )
+            self.assertEqual(
+                round(unassessed, 1),
+                {"primary": 36.7, "UCLA": 0, "other_labs": 76.9}[fit],
+            )
+
+    def test_reordered_source_links_and_invalid_joins(self):
+        self.assertEqual(trace.study_weights(self.model, self.links[::-1]), self.audit)
+        first = next(r for r in self.links if r["study_id"] == "kircanski2012")
+        other = [r for r in self.links if r is not first]
+        for invalid in (
+            other,
+            self.links + [first],
+            [dict(first, study_id="mcrae2010"), *other],
+            [dict(first, year="1999"), *other],
+            [dict(first, bias_overall=""), *other],
+            [dict(first, contrasts_in_study="1"), *other],
+            [dict(first, bias_overall="Low"), *other],
+            [dict(first, snapshot_match="unmatched"), *other],
+        ):
+            with self.subTest(first=invalid[0]["study"]), self.assertRaises(ValueError):
+                trace.study_weights(self.model, invalid)
+        # Also reject a silent exclusion on both sides of an otherwise matching join.
+        without = [r for r in self.model["studies"] if r["study_id"] != "matejka2013"]
+        matching = [r for r in self.links if r["study_id"] != "matejka2013"]
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            trace.study_weights(dict(self.model, studies=without), matching)
+
+    def test_invalid_fit_cannot_be_published(self):
+        def invalid_variance(rows):
+            effects = self.model["effect_sizes"](rows)
+            effects.loc[0, "var_g"] = 0
+            return effects
+
+        with self.assertRaisesRegex(ValueError, "variances"):
+            trace.study_weights(
+                dict(self.model, effect_sizes=invalid_variance), self.links
+            )
+
+        for bad in ({"tau2": math.nan}, {"tau2": -1.0}, {"g": 0.0}):
+
+            def faulty(*args):
+                return {**self.model["random_effects"](*args), **bad}
+
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                trace.study_weights(dict(self.model, random_effects=faulty), self.links)
