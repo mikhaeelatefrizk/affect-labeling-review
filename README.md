@@ -19,6 +19,9 @@ Eight contrasts from six studies give **Hedges’ g = −0.49** for peripheral r
 The [post hoc sensitivity table](meta-analysis/README.md#check-the-assumptions)
 keeps all six studies. It varies the assumed correlation for the two paired studies
 and shows each choice of a single Kircanski comparison alongside the original model.
+The [Tabibnia omission check](meta-analysis/README.md#check-the-influence-of-the-unresolved-extraction)
+shows how the estimate and intervals change when each of those 16 fits excludes
+the unresolved extraction.
 
 **Correction since the archived preprint.** The earlier regression reported the slope’s p-value for the intercept. The corrected exploratory intercept test gives p = .0052. Few studies, shared comparisons and dependence between standardized effects and standard errors limit interpretation. This diagnostic cannot establish publication bias. The pooled estimate is unchanged. See [methods and sources](docs/methodology-deep-dive.md).
 
@@ -60,7 +63,7 @@ python -B -m unittest discover -s tests
 python scripts/reproduce.py verify
 ```
 
-The verifier rebuilds in a temporary directory, compares thirteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
+The verifier rebuilds in a temporary directory, compares fourteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
 
 [Reproduction guide](docs/reproducibility-guide.md) · [Analysis code](meta-analysis/) · [Search strategy](data/searches/search_strategy.md) · [Risk of bias](supplementary/) · [PRISMA checklist](prisma/PRISMA_2020_checklist.md) · [Guides for readers](docs/)
 

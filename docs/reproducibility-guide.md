@@ -13,8 +13,9 @@ python scripts/reproduce.py verify
 
 After installation the checks work offline. The verifier copies only source files and inputs into a temporary directory. It rebuilds the reference tables, screening log, numerical estimates, sensitivity tables, PRISMA counts, figures and quality report. It reads the manuscript when counting bibliography mentions.
 
-- Thirteen CSV, text and Markdown outputs must match the saved versions exactly. Editing or deleting a saved table causes verification to fail even if you stage the change in Git.
+- Fourteen CSV, text and Markdown outputs must match the saved versions exactly. Editing or deleting a saved table causes verification to fail even if you stage the change in Git.
 - The [post hoc sensitivity table](../meta-analysis/README.md#check-the-assumptions) repeats the primary model alongside 15 alternative fits. The tests check which comparisons enter each fit, the paired variances and the resulting estimates and intervals.
+- The [Tabibnia omission check](../meta-analysis/README.md#check-the-influence-of-the-unresolved-extraction) pairs all 16 fits with their five-study refits. Its reference comparison must agree with the earlier whole-study omission for the pooled estimate and confidence interval.
 - The [screening audit](../data/screening/match_audit.csv) preserves both sides of each link. A test exchanges two real DOIs in a temporary copy and checks that a rebuild refuses the resulting title conflict even when the number of matches would stay constant.
 - Both sets of four PNG and four PDF files undergo format checks. The verifier checks PNG integrity and minimum dimensions and PDF framing. Image appearance and PDF contents still need visual review.
 - The [contrast table](../meta-analysis/contrast_sources.csv) must reproduce the links between the model inputs, publications, reconstructed matches and risk-of-bias rows. The tests compare coverage with both the effect sizes and the study omissions. Primary reports still require independent checking.

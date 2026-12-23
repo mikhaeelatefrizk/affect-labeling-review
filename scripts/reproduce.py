@@ -43,6 +43,7 @@ TABLES = (
     "meta-analysis/leave_one_out.csv",
     "meta-analysis/leave_one_study_out.csv",
     "meta-analysis/assumption_sensitivity.csv",
+    "meta-analysis/tabibnia_omission_v1.csv",
     "meta-analysis/results_summary.txt",
     "prisma/prisma_counts.txt",
     "prisma/prisma_counts.derived.txt",

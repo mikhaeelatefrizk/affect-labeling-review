@@ -17,6 +17,7 @@ explains why the saved numerical input remains unchanged.
 | [`results_summary.txt`](results_summary.txt) | Plain-text summary of the primary, UCLA-only, and independent-only pooled estimates plus heterogeneity statistics and Egger's test. |
 | [`leave_one_study_out.csv`](leave_one_study_out.csv) | Omits each entire study in turn. Kircanski 2012 contributes three contrasts. |
 | [`assumption_sensitivity.csv`](assumption_sensitivity.csv) | Keeps all six studies and varies the paired correlation and the choice of Kircanski comparison. |
+| [`tabibnia_omission_v1.csv`](tabibnia_omission_v1.csv) | Compares each of those 16 fits with a refit that omits the unresolved Tabibnia extraction. |
 
 The [intercept test](../docs/methodology-deep-dive.md) uses the intercept standard error. The corrected exploratory *p* is .0052. The pooled model still treats shared comparisons as independent.
 
@@ -41,7 +42,7 @@ The 0.52 g-unit gap between strata is the single most informative result in the 
 python meta-analysis/run_meta_analysis.py
 ```
 
-Output includes the effect sizes, three sensitivity tables, `results_summary.txt` and the forest and funnel plots in [`figures/`](../figures/). Figure bytes can vary by system.
+Output includes the effect sizes, four sensitivity tables, `results_summary.txt` and the forest and funnel plots in [`figures/`](../figures/). Figure bytes can vary by system.
 
 ## Check the assumptions
 
@@ -67,6 +68,38 @@ Each row re-estimates the DerSimonian–Laird model. `g` is the pooled estimate,
 `tau2` is the estimated between-effect variance. The CSV uses 12 significant
 digits. The checks do not estimate shared-arm covariance or fit a multilevel
 model. Changing the comparator also changes the question being estimated.
+
+## Check the influence of the unresolved extraction
+
+**Post hoc check, version 1.** The [source check](../docs/methodology-deep-dive.md#tabibnia-extraction-check)
+leaves the Tabibnia estimate unresolved. We specified the following comparison
+before running this additional grid. The original review and the single
+whole-study omission at `paired_r = 0.5` with all three comparisons already
+existed. This check was never preregistered.
+
+1. Use all 16 rows of the [existing grid](assumption_sensitivity.csv). Pair
+   by `paired_r` and `kircanski_contrast`, keeping both fixed within each pair.
+2. Remove only the single `study_id = tabibnia2008` row. Refit the same
+   DerSimonian–Laird model, including its weights and heterogeneity estimate.
+   Retain five studies. The contrast count goes from eight to seven for
+   `all_three` and from six to five for each named comparison.
+3. Report both pooled estimates and both bounds of the 95% confidence and
+   prediction intervals for every pair. Use each fit’s own contrast count
+   for the prediction interval. Count a bound equal to zero as including zero.
+
+In the [paired table](tabibnia_omission_v1.csv), `full_` includes the extraction
+and `without_` excludes it. Each `delta_` is **without minus full** for the
+corresponding estimate or endpoint, calculated before rounding. The
+`full_scenario` label describes only the existing fit. Every omission is
+post hoc. The pairs reuse the same studies. They cannot resolve the source
+discrepancy, estimate shared-arm covariance or justify selecting a preferred fit.
+
+At the original settings, the pooled estimate shifts from −0.493 to −0.454,
+in agreement with the [earlier omission](leave_one_study_out.csv). The 95%
+prediction interval includes zero in 14 of 16 full fits and 15 of 16 refits.
+Only the `all_three` fit at `paired_r = 0.25` changes status. Its upper bound
+moves from −0.029 to +0.017. These counts describe overlapping scenarios
+and cannot establish replication rates or probabilities.
 
 ## How to add a new study
 
