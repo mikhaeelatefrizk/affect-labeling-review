@@ -55,7 +55,11 @@ The verifier rebuilds in a temporary directory, compares twelve text outputs byt
 
 ## Citation and version history
 
-The [archived v1.1.1 preprint](https://doi.org/10.5281/zenodo.22306449) predates the corrections on this branch. Cite the archive for that version and record the Git commit when reporting the revised analysis. See [CITATION.cff](CITATION.cff) for author metadata and the concept DOI.
+The [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449) predates the
+corrections on this branch. [CITATION.cff](CITATION.cff) gives the preferred citation
+for that exact version. If you use the revised analysis, also record the Git commit
+you used. The Zenodo concept DOI `10.5281/zenodo.20109595` identifies the work across
+archived versions.
 
 ## License
 
