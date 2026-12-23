@@ -112,7 +112,7 @@ Terms are grouped by topic and listed alphabetically within each group.
 
 **Derived screening log.** The derived corpus joined against the canonical-identifiable include list, with each row tagged `decision = "include"` or `decision = "unknown"`. This is the file ML researchers train on.
 
-**Lab-stratified analysis.** A pre-specified moderator analysis dividing the meta-analytic studies by laboratory affiliation: UCLA Lieberman/Craske axis (and close collaborators) vs. independent laboratories. The headline finding is a 0.52 g-unit gap between the two strata (g = −0.74 vs. g = −0.23).
+**Lab-stratified analysis.** This review reports descriptive estimates for the UCLA group and other laboratories, each based on three studies. The 0.52 *g*-unit gap uses unrounded estimates. The [study weights](../meta-analysis/study_weights_v1.csv) differ between the primary and group fits. The comparison cannot isolate the effect of laboratory affiliation.
 
 **UCLA axis.** Shorthand for the Lieberman / Craske / Burklund / Niles / Kircanski / Tabibnia laboratory cluster at UCLA. Approximately 30 of the 50 most-cited affect-labelling papers come from this axis or close collaborators.
 

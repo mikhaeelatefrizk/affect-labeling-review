@@ -53,9 +53,14 @@ References: Higgins, Thompson, & Spiegelhalter (2009); Riley, Higgins, & Deeks (
 
 ---
 
-## Why a lab-stratified moderator analysis?
+<a id="why-a-lab-stratified-moderator-analysis"></a>
 
-The motivating problem: approximately 30 of the 50 most-cited affect-labelling papers (informal estimate; no citation-count table is committed) come from one laboratory cluster (UCLA Lieberman / Craske / Burklund / Niles / Kircanski / Tabibnia), or from close collaborators. This is a structural — not incidental — feature of the evidence base.
+## Why report separate estimates by laboratory group?
+
+The [weight audit](../meta-analysis/README.md#how-much-weight-does-each-study-carry)
+shows the concentration in the quantitative evidence. One study, Kircanski 2012,
+accounts for 64.8% of the weight in the UCLA fit. In the other group, two
+studies without risk-of-bias assessments account for 76.9% of the weight.
 
 The [written protocol](../prereg/PROSPERO_preregistration.md) listed laboratory affiliation as a moderator and proposed a three-level model with laboratory clustering. The primary I² of 36.2% fell below the stated threshold of more than 50% for moderator analyses. The working analysis presents descriptive estimates by laboratory group and does not fit the proposed three-level model.
 

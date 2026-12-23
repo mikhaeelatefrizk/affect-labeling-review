@@ -1,8 +1,9 @@
-"""Trace each pooled contrast to its bibliography, screening and bias records."""
+"""Trace pooled contrasts and their random-effects weights to the recorded sources."""
 
 from __future__ import annotations
 
 import csv
+import math
 import runpy
 from collections import Counter
 from pathlib import Path
@@ -50,9 +51,20 @@ FIELDS = (
     "bias_overall",
 )
 Row = dict[str, str]
+WEIGHT_FIELDS = (
+    "fit",
+    "study_id",
+    "contrasts_in_study",
+    "bias_overall",
+    "snapshot_match",
+    "tau2",
+    "random_weight",
+    "weight_percent",
+    "g_contribution",
+)
 
 
-def sources(root: Path) -> list[Row]:
+def sources(root: Path, *, contrasts: list[dict[str, Any]] | None = None) -> list[Row]:
     """Join using the same study IDs and match decisions as the offline build."""
     data = root / "data/screening"
     included = data / "included_papers.csv"
@@ -63,10 +75,12 @@ def sources(root: Path) -> list[Row]:
     ratings, _ = screening.read_table(
         root / "supplementary/risk_of_bias.csv", BIAS_FIELDS
     )
-    # Load the hand-entered rows without running the model or writing its files.
-    analysis = runpy.run_path(str(root / "meta-analysis/run_meta_analysis.py"))
+    if contrasts is None:
+        contrasts = runpy.run_path(str(root / "meta-analysis/run_meta_analysis.py"))[
+            "studies"
+        ]
     return link_contrasts(
-        analysis["studies"],
+        contrasts,
         papers,
         [r for _, r in ratings],
         matches,
@@ -122,22 +136,98 @@ def link_contrasts(
     return rows
 
 
-def main() -> None:
-    rows = sources(ROOT)
-    target = ROOT / "meta-analysis/contrast_sources.csv"
+def study_weights(model: dict[str, Any], links: list[Row]) -> list[Row]:
+    """Attribute the three existing fits without pooling a study's rows first."""
+    df = model["effect_sizes"](model["studies"])
+    expected = {key: 3 if key == "kircanski2012" else 1 for key in BIAS_LABELS}
+    if Counter(df.study_id) != expected:
+        raise ValueError("Review the study coverage for the v1 weight audit")
+    by_label = {row["study"]: row for row in links}
+    if len(by_label) != len(links) or set(by_label) != set(df.study):
+        raise ValueError("Missing, unexpected or duplicate contrast links")
+    by_id = {}
+    for effect in df.itertuples():
+        key = effect.study_id
+        link = by_label[effect.study]
+        if (
+            link["study_id"] != key
+            or link["year"] != str(effect.year)
+            or link["contrasts_in_study"] != str(expected[key])
+            or link["bias_study"] != BIAS_LABELS[key]
+            or not link["bias_overall"].strip()
+            or not link["snapshot_match"].strip()
+        ):
+            raise ValueError(f"Inconsistent source link for {effect.study}")
+        metadata = {field: value for field, value in link.items() if field != "study"}
+        if by_id.setdefault(key, metadata) != metadata:
+            raise ValueError(f"Conflicting source records for {key}")
+
+    rows = []
+    ucla = df.lab.eq("UCLA")
+    for name, subset in (
+        ("primary", df),
+        ("UCLA", df[ucla]),
+        ("other_labs", df[~ucla]),
+    ):
+        fit = model["random_effects"](subset.g, subset.var_g)
+        tau2 = fit["tau2"]
+        if not math.isfinite(tau2) or tau2 < 0:
+            raise ValueError(f"Invalid between-effect variance for {name}")
+        weights = 1 / (subset.var_g + tau2)
+        if not all(math.isfinite(w) and w > 0 for w in weights):
+            raise ValueError(f"Invalid random-effects weights for {name}")
+        total = math.fsum(weights)
+        contributions = []
+        for key, group in subset.groupby("study_id", sort=True):
+            group_weights = weights.loc[group.index]
+            weight = math.fsum(group_weights)
+            contribution = math.fsum(group_weights * group.g) / total
+            contributions.append(contribution)
+            rows.append(
+                dict(
+                    fit=name,
+                    study_id=key,
+                    contrasts_in_study=str(len(group)),
+                    bias_overall=by_id[key]["bias_overall"],
+                    snapshot_match=by_id[key]["snapshot_match"],
+                    tau2=f"{tau2:.12g}",
+                    random_weight=f"{weight:.12g}",
+                    weight_percent=f"{100 * weight / total:.12g}",
+                    g_contribution=f"{contribution:.12g}",
+                )
+            )
+        if not math.isclose(
+            math.fsum(contributions), fit["g"], abs_tol=1e-12, rel_tol=1e-12
+        ):
+            raise ValueError(f"Study contributions do not reconstruct {name}")
+    return rows
+
+
+def write_table(target: Path, fields: tuple[str, ...], rows: list[Row]) -> None:
     tmp = NamedTemporaryFile(
         mode="w", encoding="utf-8", newline="", dir=target.parent, delete=False
     )
     staging = Path(tmp.name)
     try:
         with tmp:
-            writer = csv.DictWriter(tmp, fieldnames=FIELDS, lineterminator="\n")
+            writer = csv.DictWriter(tmp, fieldnames=fields, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         staging.replace(target)
     finally:
         staging.unlink(missing_ok=True)
-    print(f"[OK] Linked {len(rows)} pooled contrasts to {len(BIAS_LABELS)} studies.")
+
+
+def main() -> None:
+    folder = ROOT / "meta-analysis"
+    model = runpy.run_path(str(folder / "run_meta_analysis.py"))
+    links = sources(ROOT, contrasts=model["studies"])
+    weights = study_weights(model, links)
+    write_table(folder / "contrast_sources.csv", FIELDS, links)
+    write_table(folder / "study_weights_v1.csv", WEIGHT_FIELDS, weights)
+    print(
+        f"[OK] Linked {len(links)} contrasts and audited {len(weights)} study weights."
+    )
 
 
 if __name__ == "__main__":

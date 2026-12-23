@@ -40,6 +40,12 @@ recorded risk-of-bias judgment. Use the [join instructions](meta-analysis/README
 to see which comparisons come from the same study. A missing snapshot match does not
 remove a study from the analysis.
 
+The [study weights](meta-analysis/README.md#how-much-weight-does-each-study-carry)
+show where the recorded assessments are incomplete. Fitzpatrick and Matejka
+together carry **36.7% of the primary model weight** and **76.9% of the weight
+in the non-UCLA group**. Both are marked “Not assessed” for risk of bias.
+Their risk remains unknown.
+
 ## What survives of screening
 
 One reviewer screened the papers. The [written protocol](prereg/PROSPERO_preregistration.md) proposed two reviewers and was never submitted to PROSPERO. There is no inter-rater agreement estimate.
@@ -63,7 +69,7 @@ python -B -m unittest discover -s tests
 python scripts/reproduce.py verify
 ```
 
-The verifier rebuilds in a temporary directory, compares fourteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
+The verifier rebuilds in a temporary directory, compares fifteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
 
 [Reproduction guide](docs/reproducibility-guide.md) · [Analysis code](meta-analysis/) · [Search strategy](data/searches/search_strategy.md) · [Risk of bias](supplementary/) · [PRISMA checklist](prisma/PRISMA_2020_checklist.md) · [Guides for readers](docs/)
 
