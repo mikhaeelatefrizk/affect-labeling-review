@@ -52,7 +52,7 @@ Data files are CC-BY-4.0. You can use them in any project (research, teaching, M
 
 ## Open questions / extensions where contributions are most welcome
 
-- **A second-coder screening pass.** This is the single highest-value addition to the dataset. With two coders' decisions, Cohen's κ becomes computable and the corpus moves from PU-labelled to fully-labelled.
+- **Independent screening.** A single new reviewer can supply labels for records they assess. Measuring human agreement needs two independent decision logs for the same records. See the [screening guide](extending-the-corpus.md) before treating any labels as a reference set.
 - **A CLEF-eHealth-style benchmark wrapping.** Wrapping this dataset in the CLEF eHealth TAR (Technologically Assisted Reviews) format would make it directly comparable to other published SLR benchmarks (CLEF 2017–2019, SYNERGY).
 - **Multi-class extension.** Most current SLR ML benchmarks frame screening as binary (include/exclude). With the [`exclusion_reason_codebook.md`](../data/exclusion_reason_codebook.md), this corpus could support a more useful multi-class formulation (which exclusion reason).
 

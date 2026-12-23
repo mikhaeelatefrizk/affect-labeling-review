@@ -8,6 +8,7 @@ Run commands from the repository root using the [reproduction guide](../docs/rep
 | [extract_included_list.py](extract_included_list.py) | Join the curated study keys and subsets to the bibliography. |
 | [build_all_references.py](build_all_references.py) | Count manuscript mentions and annotate the reference table. A citation alone cannot establish inclusion. |
 | [build_derived_screening_log.py](build_derived_screening_log.py) | Match the PubMed snapshot by DOI or unique title match when DOI information is missing. |
+| [build_contrast_sources.py](build_contrast_sources.py) | Link the eight contrasts to their six publications, snapshot matches and recorded bias judgments. |
 | [validate_screening_log.py](validate_screening_log.py) | Check the example, schema and reconstruction. Pass a completed hand-coded CSV as an argument for separate validation against the historical counts. |
 | [build_quality_report.py](build_quality_report.py) | Summarize the saved snapshot, matches and differences from the PRISMA totals. |
 | [build_derived_corpus.py](build_derived_corpus.py) | Optional live PubMed refresh into `work/`. Requires `NCBI_EMAIL`. |

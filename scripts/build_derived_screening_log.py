@@ -149,6 +149,14 @@ def snapshot_date(comments: list[str]) -> str:
 
 def derive(corpus: Path, included: Path) -> tuple[list[Row], list[str]]:
     """Build one label per PMID without network access or writes."""
+    rows, preamble, _ = derive_with_matches(corpus, included)
+    return rows, preamble
+
+
+def derive_with_matches(
+    corpus: Path, included: Path
+) -> tuple[list[Row], list[str], dict[str, tuple[str, str]]]:
+    """Also return PMID and strategy by bibliography key without parsing prose."""
     papers = read_included(included)
     by_doi = {paper["doi"].lower(): paper for paper in papers if paper["doi"]}
     titles = [(title_tokens(paper["title"]), paper) for paper in papers]
@@ -159,7 +167,7 @@ def derive(corpus: Path, included: Path) -> tuple[list[Row], list[str]]:
         if fetched and int(fetched.group(1)) != len(records):
             raise ValueError(f"{corpus}: fetched count differs from the number of rows")
     output = []
-    matched = set()
+    matched = {}
     doi_count = 0
     for line, row in records:
         check_reference(row, corpus, line)
@@ -192,7 +200,7 @@ def derive(corpus: Path, included: Path) -> tuple[list[Row], list[str]]:
             # A DOI can occur on distinct PMIDs. Never count one paper twice.
             if key in matched:
                 raise ValueError(f"{corpus}:{line}: multiple PubMed records match {key!r}")
-            matched.add(key)
+            matched[key] = (row["pmid"], strategy)
             notes = f"Derived: matched canonical include via {strategy} (bibtex_key={key})"
         else:
             notes = ("No match in canonical-identifiable include list. "
@@ -219,7 +227,7 @@ def derive(corpus: Path, included: Path) -> tuple[list[Row], list[str]]:
         "# screening_date is the UTC corpus snapshot date, not a human screening date.",
         *(f"# (corpus provenance) {line.lstrip('# ')}" for line in comments),
     ]
-    return output, preamble
+    return output, preamble, matched
 
 
 def write_log(path: Path, rows: list[Row], preamble: list[str]) -> None:

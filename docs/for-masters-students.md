@@ -86,7 +86,11 @@ Programmatically parse [`references.bib`](https://github.com/mikhaeelatefrizk/af
 
 ### Option C — re-screen the corpus yourself (highest-value contribution)
 
-The corpus + criteria + codebook are in your hands. Re-screen the 3,892 PubMed candidates against the PROSPERO criteria, using your AI model in the loop, and publish the resulting screening log alongside mine as a second-coder pass. The schema in `screening_log.schema.json` is designed for exactly this. With two coders' decisions, Cohen's κ becomes computable and the dataset moves from positive-unlabelled to fully-labelled.
+The [screening guide](extending-the-corpus.md) explains how to record your decisions for
+the 3,892 PubMed records. Save your dated review separately. The derived log contains
+automated matches and unknowns. A single new pass cannot establish inter-rater agreement.
+For that, ask two reviewers to assess the same records independently and retain both
+sets of judgments before resolving disagreements.
 
 If you do option C and publish the result, please open a PR — I'll merge and credit you on the dataset.
 
