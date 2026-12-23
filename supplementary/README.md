@@ -18,9 +18,9 @@ Risk-of-bias assessments, the figure that visualises them, and the per-study rea
 | Non-randomised intervention studies | ROBINS-I (Sterne et al., 2016, *BMJ*, 355, i4919) |
 | Within-subjects experimental fMRI / behavioural | Adapted NRSI tool (no validated tool exists; we focused on order/fatigue confounding, measurement, and reporting) |
 | Coordinate-based / image-based meta-analyses | Only the measurement and reporting domains assessed (others marked N/A) |
-| Whole evidence body | GRADE narrative |
+| Certainty of the evidence by outcome | GRADE was proposed. No outcome-level ratings are documented. |
 
-The choice of three-tools-plus-narrative is justified in [`docs/methodology-deep-dive.md`](../docs/methodology-deep-dive.md) §"Why three independent risk-of-bias tools".
+See the [methods and limits](../docs/methodology-deep-dive.md#was-certainty-rated-for-each-outcome) and the [reporting checklist](../prisma/PRISMA_2020_checklist.md), items 15 and 22.
 
 ## Coding scheme
 
@@ -43,11 +43,11 @@ Symbols in the figure: `+` (Low) / `−` (Some/Moderate) / `x` (High) / `?` (N/A
 python supplementary/build_rob_figure.py
 ```
 
-Regenerates `figures/rob_summary.png` and `figures/rob_summary.pdf`. Byte-identical reruns on the pinned environment.
+Regenerates `figures/rob_summary.png` and `figures/rob_summary.pdf`. The plot shows 17 primary studies, including two with no assessment. It excludes four narrative meta-analyses. Rendering may vary across systems.
 
 ## How to contest a judgment
 
-Open a [data correction issue](https://github.com/mikhaeelatefrizk/affect-labeling-review/issues/new?template=data_correction.yml) with the proposed alternative judgment and supporting evidence. The narrative in `risk_of_bias_explanation.md` will be updated, the CSV regenerated, the figure rebuilt.
+Open a [data correction issue](https://github.com/mikhaeelatefrizk/affect-labeling-review/issues/new?template=data_correction.yml) with the proposed alternative judgment and supporting evidence. For an accepted correction, update the rationale and the corresponding row in the source CSV, then rebuild and verify the outputs.
 
 ## License
 

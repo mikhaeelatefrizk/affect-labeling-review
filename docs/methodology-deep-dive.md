@@ -87,11 +87,16 @@ The trade-off: a single tool would give cleaner machine-readability but would fa
 
 ---
 
-## Why GRADE narrative rather than tabulated?
+## Was certainty rated for each outcome?
 
-GRADE involves rating each outcome on five domains (risk of bias, inconsistency, indirectness, imprecision, publication bias) plus three upgrade factors (large effect, dose-response, all plausible confounding works against effect). With a single primary outcome and small-k meta-analysis, the formal tabulation would inflate apparent rigour without adding information beyond the narrative discussion. The manuscript's §4.1 and §4.2 summarise the body-of-evidence judgments in prose.
+The [written protocol](../prereg/PROSPERO_preregistration.md) proposed GRADE.
+The review discusses limitations in [§4.6](../manuscript/manuscript.md), but
+the available record has no outcome-level GRADE ratings or domain-by-domain
+justifications. Treat certainty as unreported. A low risk-of-bias judgment for
+one study does not establish high certainty for a body of evidence.
 
-A formal tabulated GRADE rating could be added in a future revision; this would be a welcome contribution.
+A future assessment would need a defined comparison, outcome and time point,
+a transparent set of contributing studies, and a reason for each judgment.
 
 ---
 
