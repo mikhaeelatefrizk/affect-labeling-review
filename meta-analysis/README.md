@@ -2,6 +2,11 @@
 
 The random-effects meta-analysis of peripheral psychophysiology — the single quantitative synthesis in the review.
 
+**Working copy.** The [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449)
+predates the revised [manuscript](../manuscript/manuscript.md) and the corrected
+Tabibnia note in the effect-size CSV. The [extraction check](../docs/methodology-deep-dive.md#tabibnia-extraction-check)
+explains why the saved numerical input remains unchanged.
+
 ## Contents
 
 | File | What it is |
@@ -11,6 +16,7 @@ The random-effects meta-analysis of peripheral psychophysiology — the single q
 | [`leave_one_out.csv`](leave_one_out.csv) | Sensitivity analysis: pooled estimate (and 95% CI) when each contrast is dropped in turn. Ranges from −0.59 (omitting Fitzpatrick 2019) to −0.45 (omitting Kircanski 2012's reappraisal contrast), all sign-stable. |
 | [`results_summary.txt`](results_summary.txt) | Plain-text summary of the primary, UCLA-only, and independent-only pooled estimates plus heterogeneity statistics and Egger's test. |
 | [`leave_one_study_out.csv`](leave_one_study_out.csv) | Omits each entire study in turn. Kircanski 2012 contributes three contrasts. |
+| [`assumption_sensitivity.csv`](assumption_sensitivity.csv) | Keeps all six studies and varies the paired correlation and the choice of Kircanski comparison. |
 
 The [intercept test](../docs/methodology-deep-dive.md) uses the intercept standard error. The corrected exploratory *p* is .0052. The pooled model still treats shared comparisons as independent.
 
@@ -35,7 +41,32 @@ The 0.52 g-unit gap between strata is the single most informative result in the 
 python meta-analysis/run_meta_analysis.py
 ```
 
-Output: regenerates the three CSVs and `results_summary.txt`, plus the forest and funnel plots in [`figures/`](../figures/). Figure bytes can vary by system.
+Output includes the effect sizes, three sensitivity tables, `results_summary.txt` and the forest and funnel plots in [`figures/`](../figures/). Figure bytes can vary by system.
+
+## Check the assumptions
+
+Start with the `primary_reference` row of [assumption_sensitivity.csv](assumption_sensitivity.csv).
+It repeats the original eight-contrast fit at `paired_r = 0.5`. The other 15 rows are
+post hoc checks added after the archived preprint. All 16 rows keep the same six studies.
+
+- Hold `kircanski_contrast` fixed to compare assumed within-person correlations of
+  0, 0.25, 0.5 and 0.75. Fitzpatrick 2019 and Matejka 2013 use the same assumed
+  correlation in each fit. The model multiplies their original sampling variances
+  by `(1 − paired_r) / (1 − 0.5)`. Each contrast's Hedges’ *g* stays fixed.
+  These correlations illustrate sensitivity. They were not measured here.
+- Hold `paired_r` fixed to compare the eight-contrast `all_three` fit with the
+  three six-contrast fits. Each named row retains that [exact comparison](contrast_sources.csv)
+  from Kircanski 2012 and the five other studies. For example, at 0.5 the
+  reappraisal row keeps reappraisal and drops distraction and exposure-only.
+  The `all_three` fits still treat shared comparisons as independent.
+
+Each row re-estimates the DerSimonian–Laird model. `g` is the pooled estimate,
+`ci_lo` and `ci_hi` bound its normal 95% confidence interval, and `pi_lo` and
+`pi_hi` bound the 95% prediction interval using Student’s *t* with
+`contrasts − 2` degrees of freedom. `I2_percent` is on the 0–100 scale and
+`tau2` is the estimated between-effect variance. The CSV uses 12 significant
+digits. The checks do not estimate shared-arm covariance or fit a multilevel
+model. Changing the comparator also changes the question being estimated.
 
 ## How to add a new study
 

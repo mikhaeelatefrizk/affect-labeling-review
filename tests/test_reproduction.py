@@ -31,6 +31,13 @@ class ReproductionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "leave_one_study_out"):
             reproduce.verify(self.saved, self.new)
 
+    def test_stale_sensitivity_table_fails_verification(self):
+        path = self.saved / "meta-analysis/assumption_sensitivity.csv"
+        path.write_bytes(b"stale assumptions")
+        with self.assertRaisesRegex(ValueError, "assumption_sensitivity.csv"):
+            reproduce.verify(self.saved, self.new)
+        self.assertEqual(path.read_bytes(), b"stale assumptions")
+
     def test_audit_changes_fail_without_overwriting_the_saved_file(self) -> None:
         path = self.saved / "data/screening/match_audit.csv"
         path.write_bytes(b"stale linkage")

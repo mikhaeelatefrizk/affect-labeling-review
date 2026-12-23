@@ -8,23 +8,17 @@ The written protocol for the systematic review and meta-analysis.
 
 ## Status
 
-The protocol was authored using the PROSPERO CRD template but **was not formally submitted to the PROSPERO registry**. The completed review and full open-research package are permanently archived on Zenodo with concept DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595).
+This is a corrected working copy. The author used the PROSPERO template and **never submitted the protocol to PROSPERO**. The document includes updates made after completion. The [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449) preserves the earlier wording. The filename remains unchanged so existing links continue to work.
 
-The document is updated post-completion (header reflects this): every "to be assigned" / "to be completed" placeholder has been replaced with a real value, and one execution deviation from the original protocol is documented honestly: screening and extraction were carried out by a single reviewer rather than the two-reviewer scheme originally specified.
+## Comparing the plan with execution
 
-## Why pre-registration matters
-
-Pre-registration in the PROSPERO style or equivalent does three things:
-
-1. **Locks in the eligibility criteria** before the screener sees the search results, removing the temptation to re-write criteria to match desired conclusions.
-2. **Locks in the analytic plan** before the data are seen, distinguishing pre-specified from exploratory analyses.
-3. **Creates a public commitment** that the review will be carried out in a particular way, which other researchers can hold the team to.
-
-The execution deviation (single coder rather than two) is documented in three places: this file's Section 19 / 20, the manuscript's Limitations section, and `data/screening/README.md`. This is consistent with how the systematic-review methodology community handles necessary protocol deviations.
+- Sections 19 and 20 proposed two reviewers. One person screened and extracted the data. The original paper-level decisions are unavailable, so the original review has no inter-rater agreement estimate.
+- Section 22 proposed a three-level model with laboratory clustering. The [implemented analysis](../meta-analysis/run_meta_analysis.py) treats the eight contrasts as independent and reports descriptive estimates by laboratory group. The primary I² was below the proposed moderator threshold.
+- The [whole-study omissions](../meta-analysis/leave_one_study_out.csv) and [assumption checks](../meta-analysis/README.md#check-the-assumptions) are post hoc additions. They leave the proposed methods in the protocol intact.
 
 ## How this file relates to the rest of the package
 
-| Pre-registration section | Realised in |
+| Written protocol section | Corresponding record or implementation |
 |---|---|
 | §6 Review questions | Manuscript §1 (final paragraph) |
 | §7 Searches | [`data/searches/search_strategy.md`](../data/searches/search_strategy.md) |

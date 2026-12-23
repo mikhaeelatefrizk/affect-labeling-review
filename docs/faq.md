@@ -6,7 +6,7 @@ This page answers the questions readers most often ask after a first pass throug
 
 ## 1) What year filter was applied to the database searches?
 
-**None.** Per PROSPERO §7: *"From inception through the date of the final search; re-run within 14 days of manuscript submission."* The final search window was **Q1–Q2 2026**. No date or language restrictions were applied at any of the nine databases.
+**None.** The [written protocol](../prereg/PROSPERO_preregistration.md) §7 states *"From inception through the date of the final search; re-run within 14 days of manuscript submission."* The final search window was **Q1–Q2 2026**. No date or language restrictions were applied at any of the nine databases.
 
 If you are re-running the searches, **apply no year filter** — or, if your interface requires an upper bound, cap at **30 June 2026** to match the original window. Records published after that date are out-of-scope for matching against the published inclusion labels.
 
@@ -36,19 +36,17 @@ The original per-paper log is unavailable. The [screening guide](../data/screeni
 
 Match the curated list by identifier and manually review ambiguous titles. Keep unmatched records unlabelled until a reviewer has assessed them. The [evaluation guide](for-ml-researchers.md) explains how to measure retrieval of identified matches without assuming an exclusion rate.
 
-## 4) The published PRISMA flow says 1,842 records, but re-running the query today gives more. Why?
+## 4) Why does the later PubMed search differ from the original count?
 
-PubMed (and other databases) are living indices — new records continue to be added daily. The canonical **1,842** in `prisma/prisma_counts.csv` reflects the corpus state at the original search date in Q1–Q2 2026. Today's re-query will retrieve more records.
-
-The drift is informational, not error, and is reported transparently in [`data/QUALITY_REPORT.md`](../data/QUALITY_REPORT.md). For ML training, the additional records are useful (more unlabelled candidates) rather than harmful.
+The 1,842 records in the historical flow combine five databases. The later search queried PubMed alone, reported 3,901 hits and saved 3,892 records. The reason for the nine-record difference is unknown. The [quality report](../data/QUALITY_REPORT.md) describes the two datasets. A fresh query can also change as the index changes.
 
 ---
 
-## 5) Why was screening done by a single coder?
+## 5) Can I calculate reviewer agreement?
 
-The written protocol described a two-reviewer scheme. One protocol-execution deviation is acknowledged in the manuscript (§2.1, §4.6): screening and data extraction were carried out by a single reviewer, so inter-rater agreement statistics (Cohen's κ) are unavailable.
+One reviewer screened the papers and extracted the data. The [written protocol](../prereg/README.md) proposed two reviewers. There is no second set of original decisions and the historical paper-level log is unavailable.
 
-If you re-screen the corpus with an independent coder, please publish the second screening pass as a separate, dated CSV (e.g., `screening_log__second_screen_2026.csv`) rather than overwriting the existing data — see [`docs/extending-the-corpus.md`](extending-the-corpus.md) for the workflow. Cohen's κ between the two passes can then be computed reproducibly.
+Two reviewers can independently screen the same records in a new exercise. Save each reviewer’s decisions separately before resolving disagreements. Any agreement statistic applies only to that new exercise. The reconstructed links cannot serve as a second reviewer. See the [screening workflow](extending-the-corpus.md).
 
 ---
 
@@ -64,9 +62,7 @@ All three licenses permit research, teaching, and ML-training use including comm
 
 ## 7) How do I cite this work?
 
-> Wahba, M. A. R. (2026). *Putting feelings into words: A systematic review and meta-analysis of affect labeling* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.20109595
-
-`CITATION.cff` is machine-readable — Zotero, EndNote, and Mendeley all consume it directly.
+Use [CITATION.cff](../CITATION.cff) for the [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449). Cite the Git commit as well if you use the corrected working copy. The [concept DOI](https://doi.org/10.5281/zenodo.20109595) identifies the work across archived versions.
 
 ---
 

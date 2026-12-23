@@ -1,32 +1,31 @@
 # Methodology deep-dive
 
-Justifications for the analytic choices made in the review. Useful for peer reviewers, methodological readers, and anyone replicating with variations.
+**Corrected working copy.** The [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449) predates these revisions. For the current analysis, record the Git commit alongside the archive citation.
 
 ---
 
 ## Why Hedges' *g* and not Cohen's *d*?
 
-Most studies in the body of work have small samples (n = 11 to n = 46 per cell). Cohen's *d* is biased upward in small samples; the bias is approximately *d* × 3/(4·*df* − 1). Hedges (1981) derived a small-sample correction *J* = 1 − 3/(4·*df* − 1), and *g* = *J* × *d* gives an unbiased estimator. With df = 30, *J* ≈ 0.97 — small adjustment but it matters when meta-analytically combining several small studies.
+The analysis uses the small-sample approximation *J* = 1 − 3/(4·*df* − 1) and computes Hedges’ *g* = *J* × *d*. The [analysis code](../meta-analysis/run_meta_analysis.py) uses *df* = *n*₁ + *n*₂ − 2 for independent groups and *df* = *n* − 1 for paired designs. Table 1 in the [working manuscript](../manuscript/manuscript.md) rounds each computed *g* directly to two decimal places.
 
 References: Hedges (1981); Borenstein, Hedges, Higgins, & Rothstein (2009).
+
+### Tabibnia extraction check
+
+The corrected [CSV note](../meta-analysis/extracted_effect_sizes.csv) and working manuscript flag a discrepancy in the saved extraction for Tabibnia 2008, experiment 2. The extraction lists *t*(32) = 2.61 and group sizes 17 and 15. Using the standard independent-groups conversion with the direction coded as in the review gives
+
+- *df* = 17 + 15 − 2 = 30, compared with 32 in the note.
+- *d* = −2.61 × √(1/17 + 1/15) ≈ −0.924582, which rounds to −0.925 at three decimals. The stored input is −0.923.
+
+The displayed *t* has only two decimals. Rounding could explain the small difference in *d* but cannot explain the degrees of freedom. The unrounded statistic and the reason for the discrepancy are unavailable in the saved extraction. Check the sample, test and precision in the original report before revising the input. The working copy retains *d* = −0.923 and the same model outputs. This is an internal consistency check of the review’s data.
 
 ---
 
 ## Why DerSimonian-Laird τ²?
 
-Three estimators were considered:
+The written protocol proposed DerSimonian–Laird for the primary analysis. The saved code implements this estimator. It does not provide results for the proposed restricted maximum likelihood or Paule–Mandel checks.
 
-1. **DerSimonian-Laird (DL)** — method-of-moments, standard, conservative. Tends to under-estimate τ² when k is small and heterogeneity is high.
-2. **Restricted Maximum Likelihood (REML)** — better behaviour in moderate-to-large k, theoretically preferred.
-3. **Paule-Mandel (PM)** — also conservative, often similar to DL.
-
-I selected DL for the headline analysis because:
-
-- It is what the systematic-review literature has converged on for two decades (i.e., readers will know how to interpret the result).
-- With *k* = 8, REML and DL produce nearly identical results in this dataset (verified in the development environment).
-- DL's slight downward bias on τ² makes the headline I² and prediction interval *narrower*, which is the conservative direction for claiming heterogeneity is high.
-
-The implemented estimator is DerSimonian–Laird. The saved analysis provides no REML or Paule–Mandel comparison.
+The [model](../meta-analysis/run_meta_analysis.py) calculates Cochran’s *Q* with inverse sampling-variance weights and derives I² from *Q* and the number of contrasts. The estimate of τ² enters the random-effects weights and the prediction interval.
 
 ### Intercept correction and influence
 
@@ -35,6 +34,8 @@ The regression uses *g* divided by its standard error as the response and invers
 The [Cochrane Handbook, chapter 13](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-13) cautions against this test for standardized mean differences and generally advises at least ten studies. The result is retained to document the correction. It cannot establish publication bias.
 
 The [whole-study sensitivity table](../meta-analysis/leave_one_study_out.csv) removes every comparison with the same study ID. Dropping Kircanski 2012 removes three rows. The resulting estimate is −0.388. This is a post hoc influence check. The main model still assumes independent contrasts.
+
+The [post hoc assumption checks](../meta-analysis/README.md#check-the-assumptions) keep all six studies and vary the within-person correlation and the choice of shared-arm comparison. They do not estimate the covariance among the three comparisons.
 
 ---
 
@@ -52,9 +53,9 @@ References: Higgins, Thompson, & Spiegelhalter (2009); Riley, Higgins, & Deeks (
 
 The motivating problem: approximately 30 of the 50 most-cited affect-labelling papers (informal estimate; no citation-count table is committed) come from one laboratory cluster (UCLA Lieberman / Craske / Burklund / Niles / Kircanski / Tabibnia), or from close collaborators. This is a structural — not incidental — feature of the evidence base.
 
-A standard meta-regression (with `lab` as a moderator) would have been underpowered with k = 8 and a binary moderator. Instead, the protocol specified a *subgroup* analysis: pool the UCLA-axis studies separately from the independent-lab studies. This requires only that there be at least 2 studies in each subgroup (we had 5 and 3) and gives a directly interpretable answer: how much does the pooled estimate change when you exclude the originating-laboratory cluster?
+The [written protocol](../prereg/PROSPERO_preregistration.md) listed laboratory affiliation as a moderator and proposed a three-level model with laboratory clustering. The primary I² of 36.2% fell below the stated threshold of more than 50% for moderator analyses. The working analysis presents descriptive estimates by laboratory group and does not fit the proposed three-level model.
 
-The 0.52 g-unit gap (g = −0.74 vs. g = −0.23) is larger than virtually any moderator I could find in the published affect-labelling literature. It is consistent with structural author non-independence — a known concern in research-synthesis methodology (Stanley & Doucouliagos, 2017).
+The [contrast links](../meta-analysis/contrast_sources.csv) identify **three studies in each group**. The UCLA group contributed five contrasts, including three with a shared Kircanski intervention arm. The other group contributed three contrasts. The gap of 0.52 *g* units comes from the unrounded estimates. Differences in designs and outcomes prevent attribution of this gap to the laboratory alone.
 
 ---
 
@@ -83,7 +84,7 @@ A formal tabulated GRADE rating could be added in a future revision; this would 
 
 The written protocol called for two independent reviewers (Section 19 of [`prereg/PROSPERO_preregistration.md`](../prereg/PROSPERO_preregistration.md)). In execution, screening and extraction were carried out by a single reviewer.
 
-This is documented as a deviation in three places: the PROSPERO file Section 19 and 20; the manuscript Limitations section; and `data/screening/README.md`. The honest framing is: the work was done well by one careful person; the inter-rater agreement statistic that the protocol intended to publish is therefore not available.
+The manuscript and [screening guide](../data/screening/README.md) document this deviation. With no original record-level decisions from two independent reviewers, the original inter-rater agreement cannot be calculated.
 
 A second-coder re-screening pass is welcome and would substantially strengthen the dataset's value for ML benchmarking.
 
@@ -109,22 +110,17 @@ The eligibility criteria deliberately exclude pre-empirical theoretical antecede
 
 ---
 
-## Why no protocol amendment for "single-coder"?
+## What does the protocol document?
 
-Two options were considered when the deviation became unavoidable:
-
-1. **Amend the protocol** to specify single-coder execution. This is what PROSPERO recommends for substantive deviations.
-2. **Document as a deviation** without amending. Honest about the gap between intent and execution.
-
-I chose (2) because the written protocol captures *what was intended*, and the deviation note captures *what was done*. Amending would have washed out the gap. The deviation is documented in three places (see above).
+The author used the PROSPERO template but never submitted the protocol to the registry. The [working protocol](../prereg/PROSPERO_preregistration.md) contains updates made after completion. It records the intended design and deviations from it, without establishing prospective registration.
 
 ---
 
 ## Why is the "Independent labs" pooled estimate reported even though k = 3 is small?
 
-Because the lab-stratified moderator analysis is the *headline* result of the review. Reporting only the UCLA-axis subgroup would amount to saying "the effect is robust within UCLA studies"; reporting only the pooled k = 8 would mask the lab dependence. The full picture requires reporting both subgroups, even at the cost of small-k inferential limits in the independent-labs subgroup.
+The [results summary](../meta-analysis/results_summary.txt) reports the pooled estimate and both laboratory groups to make the comparison visible. The independent-lab group contains three studies, each contributing one contrast.
 
-The manuscript is explicit that the independent-labs estimate is non-significant and that the CI crosses zero. This is the primary substantive finding of the review: the canonical effect attenuates substantially outside the originating laboratory.
+The interval for the independent-lab group includes zero. This observation alone cannot establish a difference between the groups.
 
 ---
 
@@ -132,8 +128,4 @@ The manuscript is explicit that the independent-labs estimate is non-significant
 
 Lieberman et al. (2007) is the foundational paper for the modern affect-labelling research program. Treating it as one study among many would understate its citation-driving role and the construct-validity claims that downstream studies make about *replicating Lieberman 2007*. The manuscript is explicit about this framing.
 
-For the meta-analysis itself, the foundational paper is treated as one study among many — its effect size enters the calculation alongside Tabibnia 2008, Kircanski 2012, etc. The "foundational" framing affects how the result is *discussed*, not how it is *computed*.
-
----
-
-*This document is part of the open-research package archived at Zenodo DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595). Last updated for v1.1.1 (September 2026).*
+The [curated list](../data/screening/included_papers.csv) places Lieberman 2007 in the neuroimaging and neurostimulation subset. Its findings inform the narrative synthesis. It contributes no contrast or weight to the [peripheral physiology model](../meta-analysis/contrast_sources.csv).

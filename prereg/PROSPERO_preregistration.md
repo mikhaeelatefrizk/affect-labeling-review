@@ -1,7 +1,7 @@
-# Pre-registration: Systematic Review and Meta-Analysis of Affect Labeling
+# Written protocol for the systematic review and meta-analysis of affect labeling
 
-**Format:** PROSPERO-compatible structured pre-registration (CRD template), updated post-completion.
-**Last updated:** September 2026 (v1.1.1) — manuscript length corrected; v1.1.0 — effect-size corrections recorded; earlier: May 2026 — preprint released, final identifiers populated, single-coder deviation documented in Sections 5, 19, and 20.
+**Corrected working copy.** The author used the PROSPERO template and updated this document after completion. The protocol was never submitted to PROSPERO. The filename is retained for existing links. See the [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449) for the earlier wording.
+**Archive history:** September 2026 (v1.1.1) — manuscript length corrected; v1.1.0 — effect-size corrections recorded; earlier: May 2026 — preprint released, final identifiers populated, single-coder deviation documented in Sections 5, 19, and 20.
 **Repository:** https://github.com/mikhaeelatefrizk/affect-labeling-review
 **Permanent archive:** Zenodo concept DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595)
 
@@ -119,7 +119,7 @@ Effect-size moderation by language of labeling (native vs. foreign), stimulus va
 
 ## 19. Selection process
 
-**Pre-registered protocol (intent).** Two reviewers were to independently screen titles, abstracts, and full texts. Disagreements were to be resolved by discussion or, if unresolved, by a third reviewer. Inter-rater agreement was to be reported as Cohen's κ, with reviewers calibrating on 50 records and κ ≥ 0.70 required to proceed.
+**Written plan.** Two reviewers were to independently screen titles, abstracts, and full texts. Disagreements were to be resolved by discussion or, if unresolved, by a third reviewer. Inter-rater agreement was to be reported as Cohen's κ, with reviewers calibrating on 50 records and κ ≥ 0.70 required to proceed.
 
 **Actual execution (deviation).** Screening was conducted by a single reviewer (the named contact in Section 5). Inter-rater agreement statistics are therefore **not available**. Aggregate PRISMA counts at each stage are canonical and machine-readable in [`prisma/prisma_counts.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/prisma/prisma_counts.csv). For ML researchers and reviewers re-using the corpus, a derived screening log under positive-unlabeled framing is published at [`data/screening/derived_screening_log.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/derived_screening_log.csv). Future second-coder re-screening passes are welcomed and documented in [`data/screening/README.md`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/README.md).
 
@@ -129,7 +129,7 @@ The data-extraction schema captures: bibliographic information; study design; sa
 
 The realized extracted dataset for the meta-analyzed studies is at [`meta-analysis/extracted_effect_sizes.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/meta-analysis/extracted_effect_sizes.csv); the realized risk-of-bias table is at [`supplementary/risk_of_bias.csv`](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/supplementary/risk_of_bias.csv).
 
-**Deviation from protocol.** The pre-registered protocol called for two independent extractors. In execution, extraction was conducted by a single reviewer (see Section 19). This deviation is documented in the manuscript's *Limitations* section.
+**Deviation from protocol.** The written protocol called for two independent extractors. In execution, extraction was conducted by a single reviewer (see Section 19). This deviation is documented in the manuscript's *Limitations* section.
 
 ## 21. Risk of bias
 
@@ -163,7 +163,7 @@ English. Non-English papers will be screened by abstract translation and exclude
 
 ## 26. Other registration details
 
-This protocol was authored as a structured PROSPERO-compatible pre-registration (CRD template) but was not formally submitted to the PROSPERO registry. The completed review and full open-research package are permanently archived on Zenodo with concept DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595) (always resolves to the latest version) and the version-specific DOI 10.5281/zenodo.20109596 for v1.0.0. The mutable repository is at https://github.com/mikhaeelatefrizk/affect-labeling-review.
+The protocol follows the PROSPERO template. No PROSPERO submission or registration took place. The completed review and full open-research package are permanently archived on Zenodo with concept DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595) (always resolves to the latest version) and the version-specific DOI 10.5281/zenodo.20109596 for v1.0.0. The mutable repository is at https://github.com/mikhaeelatefrizk/affect-labeling-review.
 
 ## 27. Dissemination plans
 
