@@ -10,6 +10,9 @@ For any release, the canonical archive of record is the corresponding Zenodo dep
 
 ## Unreleased
 
+- Added REML and Paule–Mandel sensitivity estimates and compared confidence intervals with one contrast per study. The original pooled estimate is unchanged.
+- Identified the Kircanski effects as adjusted changes between tests. Clarified the study counts, masking evidence, Tabibnia allocation counts and limitations of the laboratory comparison.
+
 - Corrected the exploratory Egger regression. Earlier code reported the slope p-value (.047) for the intercept (two-sided p = .0052). The pooled estimate is unchanged. This correction supersedes earlier interpretations of funnel asymmetry.
 - Added a whole-study omission analysis alongside the eight contrast omissions.
 - Rebuilt the risk-of-bias figure from the source table and added checks for the PRISMA counts, screening reconstruction and generated results.

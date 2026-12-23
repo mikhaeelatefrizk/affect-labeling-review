@@ -23,6 +23,8 @@ The [Tabibnia omission check](meta-analysis/README.md#check-the-influence-of-the
 shows how the estimate and intervals change when each of those 16 fits excludes
 the unresolved extraction.
 
+**How much does the interval method matter?** In a [post hoc analysis](meta-analysis/README.md#compare-estimators-and-confidence-intervals) with one comparison per study, the six-study estimates excluded zero across the interval methods checked. When the unresolved Tabibnia comparison was omitted, 28 of 36 modified Knapp–Hartung intervals included zero. None of the corresponding normal intervals did. These fits reuse the same studies. The counts cannot measure the probability of a true effect.
+
 **Correction since the archived preprint.** The earlier regression reported the slope’s p-value for the intercept. The corrected exploratory intercept test gives p = .0052. Few studies, shared comparisons and dependence between standardized effects and standard errors limit interpretation. This diagnostic cannot establish publication bias. The pooled estimate is unchanged. See [methods and sources](docs/methodology-deep-dive.md).
 
 ## Trace a result to its source
@@ -69,7 +71,7 @@ python -B -m unittest discover -s tests
 python scripts/reproduce.py verify
 ```
 
-The verifier rebuilds in a temporary directory, compares fifteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
+The verifier rebuilds in a temporary directory, compares sixteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
 
 [Reproduction guide](docs/reproducibility-guide.md) · [Analysis code](meta-analysis/) · [Search strategy](data/searches/search_strategy.md) · [Risk of bias](supplementary/) · [PRISMA checklist](prisma/PRISMA_2020_checklist.md) · [Guides for readers](docs/)
 

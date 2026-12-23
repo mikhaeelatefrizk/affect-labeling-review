@@ -113,6 +113,89 @@ class MetaAnalysisTests(unittest.TestCase):
         self.assertGreater(result["p"], 0)
         self.assertEqual(analysis.format_p(result["p"]), "p < 0.0001")
 
+    def test_variance_boundaries_and_equal_precision(self):
+        for y, v, expected in (([2, 2, 2], [1, 1, 1], 0),
+                               ([1, 1.1, 1.2], [1, 1, 1], 0),
+                               ([-2, 0, 2], [1, 1, 1], 3)):
+            for name, variance in analysis._variance_estimates(y, v).items():
+                with self.subTest(method=name, effects=y):
+                    self.assertAlmostEqual(variance, expected, places=12)
+        with self.assertRaises(ValueError):
+            analysis._variance_estimates([1, 2], [0, 1])
+        with self.assertRaisesRegex(ValueError, "six-study"):
+            analysis.estimator_intervals(analysis.studies[:-1])
+
+    def test_estimator_grid_against_independent_contrasts(self):
+        # Work in differences from the final observation. This eliminates
+        # the common mean without using the production profile score.
+        results = analysis.estimator_intervals(analysis.studies)
+        keys = ["paired_r", "kircanski_contrast", "tabibnia", "method"]
+        self.assertEqual(len(results), 96)
+        self.assertFalse(results.duplicated(keys).any())
+        counts = {"included": [0, 0, 0], "omitted": [0, 0, 0]}
+        studies = self.df
+        shared = studies.study_id == "kircanski2012"
+        for row in results.itertuples():
+            keep = (~shared | (row.kircanski_contrast == "all_three")
+                    | (studies.study == row.kircanski_contrast))
+            if row.tabibnia == "omitted":
+                keep &= studies.study_id != "tabibnia2008"
+            subset = studies.loc[keep]
+            y = subset.g.to_numpy()
+            variances = subset.var_g.to_numpy() * np.where(
+                subset.design == "within", 2 * (1 - row.paired_r), 1)
+            self.assertIn(row.paired_r, (0, .25, .5, .75))
+            self.assertIn(row.kircanski_contrast, ["all_three", *studies.loc[shared, "study"]])
+            self.assertIn(row.method, ("DL", "PM", "REML"))
+            self.assertIn(row.tabibnia, counts)
+            self.assertEqual(row.studies, subset.study_id.nunique())
+            self.assertEqual(row.contrasts, len(y))
+            self.assertGreaterEqual(row.tau2, 0)
+            df = len(y) - 1
+            matrix = np.eye(df) + np.ones((df, df))
+            cov = np.diag(variances[:-1]) + variances[-1]
+            diff = y[:-1] - y[-1]
+            weighted = np.linalg.solve(cov + row.tau2 * matrix, diff)
+            residual = diff @ weighted
+            if row.method == "PM":
+                if row.tau2 > 0:
+                    self.assertAlmostEqual(residual, df, places=10)
+                else:
+                    self.assertLessEqual(residual, df + 1e-10)
+            elif row.method == "REML":
+                def loss(tau2):
+                    matrix_v = cov + tau2 * matrix
+                    return (np.linalg.slogdet(matrix_v)[1]
+                            + diff @ np.linalg.solve(matrix_v, diff))
+
+                # Check both sides near the chosen point and across the
+                # full search range, including the zero-variance boundary.
+                probes = [0, max(0, row.tau2 - 1e-5), row.tau2 + 1e-5,
+                          *np.linspace(0, np.sum((y - y.mean())**2), 101)]
+                self.assertLessEqual(loss(row.tau2), min(map(loss, probes)) + 1e-12)
+            else:
+                base = np.linalg.solve(cov, diff)
+                scale = np.trace(np.linalg.solve(cov, matrix))
+                self.assertAlmostEqual(row.tau2, max(0, (diff @ base - df) / scale), places=12)
+            w = 1 / (variances + row.tau2)
+            center = np.average(y, weights=w)
+            self.assertAlmostEqual(row.g, center)
+            self.assertAlmostEqual(row.ci_lo, center - 1.96 / sqrt(sum(w)))
+            self.assertAlmostEqual(row.ci_hi, center + 1.96 / sqrt(sum(w)))
+            if row.contrasts != row.studies:
+                self.assertTrue(np.isnan([row.q, row.hk_lo, row.hk_hi, row.mkh_lo, row.mkh_hi]).all())
+                continue
+            q = residual / df
+            self.assertAlmostEqual(row.q, q)
+            for prefix, factor in (("hk", q), ("mkh", max(1, q))):
+                margin = stats.t.ppf(.975, df) * sqrt(factor / sum(w))
+                self.assertAlmostEqual(getattr(row, prefix + "_lo"), center - margin, places=8)
+                self.assertAlmostEqual(getattr(row, prefix + "_hi"), center + margin, places=8)
+            for i, prefix in enumerate(("ci", "hk", "mkh")):
+                if getattr(row, prefix + "_lo") <= 0 <= getattr(row, prefix + "_hi"):
+                    counts[row.tabibnia][i] += 1
+        self.assertEqual(counts, {"included": [0, 0, 0], "omitted": [0, 20, 28]})
+
     def test_primary_and_subgroup_regression(self):
         result = analysis.random_effects(self.df.g, self.df.var_g)
         self.assertEqual(result["k"], 8)
@@ -309,7 +392,8 @@ class MetaAnalysisTests(unittest.TestCase):
             self.assertNotIn("p = 0.0470", report)
             for filename in ("extracted_effect_sizes.csv", "leave_one_out.csv",
                              "leave_one_study_out.csv", "assumption_sensitivity.csv",
-                             "tabibnia_omission_v1.csv", "results_summary.txt"):
+                             "tabibnia_omission_v1.csv", "estimator_intervals_v1.csv",
+                             "results_summary.txt"):
                 content = (directory / filename).read_bytes()
                 self.assertNotIn(b"\r", content)
                 self.assertEqual(content, (SCRIPT.parent / filename).read_bytes(), filename)

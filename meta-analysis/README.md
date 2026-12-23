@@ -14,7 +14,8 @@ explains why the saved numerical input remains unchanged.
 | [`run_meta_analysis.py`](run_meta_analysis.py) | The analysis script. Pure Python (numpy, pandas, scipy, matplotlib). |
 | [`extracted_effect_sizes.csv`](extracted_effect_sizes.csv) | The 8 effect sizes from 6 studies, with study identifier, year, lab, sample sizes, design, computed Hedges' *g*, standard error, variance, fixed-effect weight, and 95% CI. |
 | [`leave_one_out.csv`](leave_one_out.csv) | Sensitivity analysis: pooled estimate (and 95% CI) when each contrast is dropped in turn. Ranges from −0.59 (omitting Fitzpatrick 2019) to −0.45 (omitting Kircanski 2012's reappraisal contrast), all sign-stable. |
-| [`results_summary.txt`](results_summary.txt) | Plain-text summary of the primary, UCLA-only, and independent-only pooled estimates plus heterogeneity statistics and Egger's test. |
+| [`estimator_intervals_v1.csv`](estimator_intervals_v1.csv) | [Compare three variance estimators and confidence intervals](#compare-estimators-and-confidence-intervals) across 32 selections of contrasts and paired correlations. |
+| [`results_summary.txt`](results_summary.txt) | Plain-text summary of the primary, UCLA-only, and other-laboratory pooled estimates plus heterogeneity statistics and Egger's test. |
 | [`leave_one_study_out.csv`](leave_one_study_out.csv) | Omits each entire study in turn. Kircanski 2012 contributes three contrasts. |
 | [`assumption_sensitivity.csv`](assumption_sensitivity.csv) | Keeps all six studies and varies the paired correlation and the choice of Kircanski comparison. |
 | [`tabibnia_omission_v1.csv`](tabibnia_omission_v1.csv) | Compares each of those 16 fits with a refit that omits the unresolved Tabibnia extraction. |
@@ -145,6 +146,73 @@ prediction interval includes zero in 14 of 16 full fits and 15 of 16 refits.
 Only the `all_three` fit at `paired_r = 0.25` changes status. Its upper bound
 moves from −0.029 to +0.017. These counts describe overlapping scenarios
 and cannot establish replication rates or probabilities.
+
+## Compare estimators and confidence intervals
+
+**Question.** Would the same studies give a different picture of precision
+if the review used another estimate of between-study variation or another
+interval for the mean? The [written protocol](../prereg/PROSPERO_preregistration.md)
+listed REML and Paule–Mandel. The protocol was never submitted for registration.
+This crossed analysis and its interval comparisons were added after the results
+were known. The archived preprint and the original primary fit are unchanged.
+
+[Open the complete table](estimator_intervals_v1.csv). Each row describes one
+fit. The four fields `paired_r`, `kircanski_contrast`, `tabibnia` and `method`
+together identify a row. Change one field at a time to see its effect.
+
+- The four assumed correlations and four Kircanski choices match the
+  [assumption checks](#check-the-assumptions). Kircanski reported
+  [change between tests](../docs/methodology-deep-dive.md#what-the-kircanski-comparisons-measure).
+  Changing the comparator changes the research question.
+- `included` uses six studies. `omitted` removes the unresolved Tabibnia
+  comparison, leaving five. The column `contrasts` counts effect estimates.
+- For each selection we estimate between-effect variance `tau2` by
+  DerSimonian–Laird (DL), restricted maximum likelihood (REML) and
+  Paule–Mandel (PM). All three weight each estimate by
+  `w = 1 / (sampling variance + tau2)`. The column `g` gives the weighted mean.
+- `ci_lo` and `ci_hi` give the original normal approximation using
+  `g ± 1.96 / √sum(w)`. These and the next two intervals are two-sided 95%
+  **confidence intervals for the mean**. The prediction intervals in the
+  other tables describe a different quantity.
+- A single Kircanski comparison gives one estimate per study. In these rows
+  `q` is the sum of the weighted squared residuals divided by `studies − 1`.
+  The Hartung–Knapp interval (`hk_lo`, `hk_hi`) uses the 97.5th percentile
+  of Student’s *t* with `studies − 1` degrees of freedom and standard error
+  `√(q / sum(w))`. Modified Knapp–Hartung (`mkh_lo`, `mkh_hi`) puts a floor
+  of one on *q*. It can be conservative.
+- With `all_three`, the review counts a shared intervention group repeatedly.
+  The 24 corresponding rows keep the original independence assumption for
+  comparison. Their five *q* and *t*-interval fields are deliberately blank.
+  No model here estimates shared-arm covariance.
+
+**Worked example.** Select `paired_r = 0.5`, exposure-only, Tabibnia omitted,
+and DL. The same five studies give *g* = −0.348 in all three intervals.
+The normal interval is [−0.603, −0.094]. The Hartung–Knapp interval is
+[−0.697, +0.001] and the modified interval is [−0.709, +0.012].
+The interpretation of uncertainty depends on the interval method.
+
+| One comparison per study | Fits | Normal includes zero | Hartung–Knapp includes zero | Modified includes zero |
+| --- | ---: | ---: | ---: | ---: |
+| Tabibnia included | 36 | 0 | 0 | 0 |
+| Tabibnia omitted | 36 | 0 | 20 | 28 |
+
+These counts use the unrounded limits, including equality with zero. The
+table stores 12 significant digits. The scenarios reuse data and cannot be
+interpreted as independent tests or replication probabilities. No choice
+resolves the source discrepancy or establishes that the outcomes are
+interchangeable.
+
+**Calculation details.** For PM the weighted residual sum equals the number
+of contrasts minus one, with variance set to zero if the residual sum at
+zero is already at or below that target. For REML the code compares the
+restricted log likelihood at zero with the interior maxima bracketed by
+the score on a grid. The tests check the resulting fits in differences
+from a reference observation. The search is checked for this fixed dataset.
+Reassess it if inputs change.
+
+See [Veroniki et al. on variance estimators](https://doi.org/10.1002/jrsm.1164),
+[Röver, Knapp and Friede, equations 9–11](https://doi.org/10.1186/s12874-015-0091-1)
+and the [Cochrane Handbook, chapter 10](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-10).
 
 ## How to add a new study
 

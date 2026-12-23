@@ -10,6 +10,12 @@ The analysis uses the small-sample approximation *J* = 1 − 3/(4·*df* − 1) a
 
 References: Hedges (1981); Borenstein, Hedges, Higgins, & Rothstein (2009).
 
+### What the Kircanski comparisons measure
+
+In [Kircanski, Lieberman and Craske (2012)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4721564/), the SCR analysis on p. 1089 compares **change from the immediate posttest to the one-week posttest**. The model adjusts for baseline skin conductance and steps completed at each test. The raw one-week summaries in the paper’s Table 1 cannot reproduce these adjusted comparisons.
+
+The authors report *d* magnitudes of 0.85 against reappraisal, 0.74 against distraction and 0.64 against exposure alone. The review assigns a negative sign to lower arousal and applies *J* to obtain the Hedges’ *g* values in the review’s Table 1. Its variance calculation approximates a between-group comparison using 22 assignments per arm. The exact SCR analysis counts and standardizer are unconfirmed. All three comparisons use the same labeling group.
+
 ### Tabibnia extraction check
 
 In [Experiment 2 of Tabibnia, Lieberman and Craske (2008)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4727455/), the authors give the group assignments on p. 312 under *Participants*. Of 48 participants, 17 were assigned to unrelated negative labels, 15 to exposure only and 16 to neutral labels. These are allocation counts. The authors state that the skin conductance response (SCR) analyses adjusted for gender.
@@ -27,7 +33,7 @@ The displayed *t* has only two decimals. Rounding could explain the small differ
 
 ## Why DerSimonian-Laird τ²?
 
-The written protocol proposed DerSimonian–Laird for the primary analysis. The saved code implements this estimator. It does not provide results for the proposed restricted maximum likelihood or Paule–Mandel checks.
+The written protocol proposed DerSimonian–Laird for the primary analysis. The saved code implements this estimator. The [estimator comparison](../meta-analysis/README.md#compare-estimators-and-confidence-intervals) now reports the proposed restricted maximum likelihood and Paule–Mandel checks. The combinations with alternative correlations, study omissions and interval methods are post hoc.
 
 The [model](../meta-analysis/run_meta_analysis.py) calculates Cochran’s *Q* with inverse sampling-variance weights and derives I² from *Q* and the number of contrasts. The estimate of τ² enters the random-effects weights and the prediction interval.
 
