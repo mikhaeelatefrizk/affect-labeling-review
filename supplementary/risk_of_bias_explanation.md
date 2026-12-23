@@ -16,21 +16,25 @@ Ratings, as the strings actually used in `risk_of_bias.csv`: **Low** · **Some c
 
 ### Kircanski, Lieberman, & Craske (2012) · *Psychological Science*
 
-- **D1 Randomisation: L.** Random allocation reported with 1:1 between-subjects design across labelling, reappraisal, distraction, and exposure-only arms. Allocation concealment is plausible given the lab setting but not described in detail.
-- **D2 Deviations: L.** Manipulation was a single-session task; deviations from intended condition would be detectable and were not reported.
-- **D3 Missing data: L.** One-week follow-up retention is reported and complete-case analysis is appropriate at this scale.
-- **D4 Measurement: S.** SCR is an objective physiological measure (low subjectivity), but outcome assessor blinding to condition during the live-tarantula session is not explicitly described. Marked S rather than L for transparency.
-- **D5 Reporting: L.** The pre-registered outcomes are reported; sensitivity analyses across follow-up windows are presented.
-- **Overall: S** (driven by D4). The study is an important and methodologically sound demonstration; the "some concerns" rating reflects unspecified outcome-assessor blinding rather than substantive evidence of bias.
+The [original report](https://pmc.ncbi.nlm.nih.gov/articles/PMC4721564/) describes the procedure on pp. 1087–1088, the skin conductance response (SCR) comparison on p. 1089 and masking limits on p. 1090. The codes below reproduce the saved assessment. The additional source check does not constitute a fresh risk-of-bias assessment.
+
+- **D1 Randomisation · L.** The authors report random assignment across four groups. The recorded allocation counts do not establish concealment.
+- **D2 Deviations · L.** Participants completed exposure trials on Days 1 and 2 and returned on Day 9. The earlier rationale incorrectly described a single session. The judgment needs reassessment against this schedule.
+- **D3 Missing data · L.** The report describes 88 completers. The exact number in each SCR comparison is unconfirmed. The review cannot establish complete-case analysis from allocation counts alone.
+- **D4 Measurement · S.** The experimenters fitting equipment and coding behavioral approach knew the assignments. The influence, if any, of that knowledge on SCR measurement is unclear.
+- **D5 Reporting · L.** The saved review supplies no registration identifier or prespecified analysis plan supporting the earlier claim about registered outcomes. Reassess this judgment if such a record becomes available.
+- **Overall · S.** The original assessment records concerns about measurement. Questions about the other domains remain open.
 
 ### Tabibnia, Lieberman, & Craske (2008), Experiment 2 · *Emotion*
 
-- **D1 Randomisation: L.** Random assignment to negative-label vs. exposure-only is confirmed.
-- **D2 Deviations: S.** Brief windows of incomplete blinding are plausible because the labelling instructions cue participants to the manipulation. Marked S for transparency.
-- **D3 Missing data: L.** Low attrition reported.
-- **D4 Measurement: L.** SCR is objective.
-- **D5 Reporting: L.** All registered outcomes presented.
-- **Overall: S.**
+The [Experiment 2 report](https://pmc.ncbi.nlm.nih.gov/articles/PMC4727455/) and the [extraction check](../docs/methodology-deep-dive.md#tabibnia-extraction-check) distinguish allocation from the sample used in the Day 8 test.
+
+- **D1 Randomisation · L.** The authors report assignment to three conditions. The review compares unrelated negative words with exposure alone.
+- **D2 Deviations · S.** The instructions could reveal the assigned condition to participants. The record does not quantify resulting deviations.
+- **D3 Missing data · L.** The exact pairwise analysis counts are unresolved. Retain the code for traceability pending reassessment.
+- **D4 Measurement · L.** The outcome was a physiological recording.
+- **D5 Reporting · L.** The saved review does not identify a registration against which all outcomes were checked. The earlier claim of complete reporting against a registry is withdrawn.
+- **Overall · S.** The saved assessment records some concerns.
 
 ### Niles, Craske, Lieberman, & Hur (2015) · *Behaviour Research and Therapy*
 
@@ -43,8 +47,8 @@ Ratings, as the strings actually used in `risk_of_bias.csv`: **Low** · **Some c
 
 ### Plaisted, Waite, & Creswell (2022) · *Behaviour Research and Therapy*
 
-- **D1–D5: All L.**
-- **Overall: L.** This is the only adequately-powered adolescent RCT in the literature, with faithful reporting of a **null** finding on heart rate, self-rated anxiety, and observer-rated anxiety. It is the highest-quality study in the body of work and an important counterweight to the UCLA-axis affirmative literature.
+- **D1–D5 · L.** These are the original ratings. The review could not confirm a registration or prespecified analysis plan from the records checked. Reassess D5 if that evidence becomes available.
+- **Overall · L.** The [published report](https://pubmed.ncbi.nlm.nih.gov/34847497/) includes heart rate, self-rated anxiety and observer-rated anxiety. Reporting a null result alone cannot establish statistical power or rule out selective reporting. The saved assessment provides no basis to rank this trial above all others.
 
 ---
 
