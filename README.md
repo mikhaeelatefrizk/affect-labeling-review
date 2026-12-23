@@ -34,6 +34,11 @@ One reviewer screened the papers. The [written protocol](prereg/PROSPERO_preregi
 - The later PubMed search reported 3,901 hits. Its [saved snapshot](data/screening/derived_corpus.csv) contains 3,892 records. The reason for the nine-record difference is unknown.
 - The [reconstructed log](data/screening/derived_screening_log.csv) contains 13 DOI matches, one title match and **3,878 unknowns**. Unmatched records cannot serve as verified exclusions. Read the [quality report](data/QUALITY_REPORT.md) before reuse.
 
+The [match audit](data/screening/match_audit.csv) shows all 22 curated papers alongside
+the saved PubMed metadata. Eight lack a snapshot match. Three linked papers warrant a
+closer look because of a year difference, a title-only match or different title tokens.
+The [field guide](data/screening/README.md#check-a-link) shows how to check each link.
+
 ## Reproduce the analysis
 
 Use Python 3.11 in a fresh virtual environment. Only installation needs a network connection.
@@ -44,7 +49,7 @@ python -B -m unittest discover -s tests
 python scripts/reproduce.py verify
 ```
 
-The verifier rebuilds in a temporary directory, compares eleven text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
+The verifier rebuilds in a temporary directory, compares twelve text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
 
 [Reproduction guide](docs/reproducibility-guide.md) · [Analysis code](meta-analysis/) · [Search strategy](data/searches/search_strategy.md) · [Risk of bias](supplementary/) · [PRISMA checklist](prisma/PRISMA_2020_checklist.md) · [Guides for readers](docs/)
 

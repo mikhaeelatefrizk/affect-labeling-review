@@ -2,7 +2,8 @@
 
 Run: python scripts/build_derived_screening_log.py
 
-A case-insensitive DOI match takes priority. When a DOI is missing from
+A case-insensitive DOI match takes priority unless the title tokens point
+exactly to a different included paper. When a DOI is missing from
 either record, a unique title-token Jaccard match >= 0.85 is also accepted.
 PMIDs identify corpus records; included_papers.csv does not supply PMIDs.
 An unmatched record is unknown. The original exclusions cannot be inferred.
@@ -179,6 +180,17 @@ def derive_with_matches(
         doi = row["doi"].lower()
         match = by_doi.get(doi)
         if match:
+            # A swapped pair of DOIs preserves counts and uniqueness. If the
+            # title identifies another included paper, refuse to guess which
+            # field is wrong. Ordinary wording differences remain auditable.
+            tokens = title_tokens(row["title"])
+            if tokens and tokens != title_tokens(match["title"]):
+                conflicts = [p["bibtex_key"] for title, p in titles if title == tokens]
+                if conflicts:
+                    raise ValueError(
+                        f"{corpus}:{line}: DOI and title point to different papers "
+                        f"for PMID {row['pmid']}: {match['bibtex_key']} vs {conflicts}"
+                    )
             strategy = "doi_exact"
             doi_count += 1
         else:

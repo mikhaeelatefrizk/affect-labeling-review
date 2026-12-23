@@ -11,8 +11,9 @@ Inputs (must exist):
   - data/screening/derived_corpus.csv
   - data/screening/derived_screening_log.csv
 
-Output:
+Outputs:
   - data/QUALITY_REPORT.md
+  - data/screening/match_audit.csv
 
 Usage:
     python scripts/build_quality_report.py
@@ -24,6 +25,12 @@ import csv
 import statistics
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+if __package__:
+    from . import build_derived_screening_log as screening
+else:
+    import build_derived_screening_log as screening
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PRISMA_CSV = REPO_ROOT / "prisma" / "prisma_counts.csv"
@@ -31,8 +38,9 @@ INCLUDED_CSV = REPO_ROOT / "data" / "screening" / "included_papers.csv"
 CORPUS_CSV = REPO_ROOT / "data" / "screening" / "derived_corpus.csv"
 LOG_CSV = REPO_ROOT / "data" / "screening" / "derived_screening_log.csv"
 OUT_MD = REPO_ROOT / "data" / "QUALITY_REPORT.md"
+AUDIT_CSV = LOG_CSV.with_name("match_audit.csv")
 
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.1.0"
 
 
 def load_canonical_counts() -> dict[str, int]:
@@ -43,33 +51,78 @@ def load_canonical_counts() -> dict[str, int]:
     return counts
 
 
-def read_csv_skip_comments(path: Path) -> list[dict[str, str]]:
-    rows = []
-    with path.open(encoding="utf-8", newline="") as fh:
-        while True:
-            pos = fh.tell()
-            line = fh.readline()
-            if not line:
-                break
-            if line.startswith("#"):
-                continue
-            fh.seek(pos)
-            break
-        for row in csv.DictReader(fh):
-            rows.append(row)
-    return rows
+def audit_matches(
+    included: Path, corpus: Path, saved_log: Path
+) -> tuple[list[screening.Row], list[screening.Row]]:
+    """Preserve both sets of metadata. Never infer a key from free-text notes."""
+    log, _, matches = screening.derive_with_matches(corpus, included)
+    saved, _ = screening.read_table(saved_log, screening.LOG_FIELDS)
+    if [row for _, row in saved] != log:
+        raise ValueError(f"{saved_log}: screening log differs from the offline join")
+    by_pmid = {row["pmid"]: row for row in log}
+    audit = []
+    for paper in screening.read_included(included):
+        key = paper["bibtex_key"]
+        pmid, method = matches.get(key, ("", "unmatched"))
+        record = by_pmid[pmid] if pmid else {}
+        flags = []
+        shared = total = ""
+        if record:
+            left = screening.title_tokens(paper["title"])
+            right = screening.title_tokens(record["title"])
+            shared, total = str(len(left & right)), str(len(left | right))
+            if method != "doi_exact":
+                flags.append("title_only")
+            if not paper["year"] or not record["year"]:
+                flags.append("year_missing")
+            elif paper["year"] != record["year"]:
+                flags.append("year_difference")
+            if left != right:
+                flags.append("title_tokens_differ")
+        else:
+            flags.append("unmatched")
+        audit.append({
+            "bibtex_key": key,
+            "subset": paper["subset"],
+            "title": paper["title"],
+            "year": paper["year"],
+            "doi": paper["doi"],
+            "snapshot_date": log[0]["screening_date"],
+            "snapshot_pmid": pmid,
+            "snapshot_match": method,
+            "snapshot_title": record.get("title", ""),
+            "snapshot_year": record.get("year", ""),
+            "snapshot_doi": record.get("doi", ""),
+            "shared_title_tokens": shared,
+            "union_title_tokens": total,
+            "review_flags": "|".join(flags),
+        })
+    return audit, log
+
+
+def write_audit(rows: list[screening.Row]) -> None:
+    """Replace the saved audit only after writing every row."""
+    temp = NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="", dir=AUDIT_CSV.parent, delete=False
+    )
+    staging = Path(temp.name)
+    try:
+        with temp:
+            writer = csv.DictWriter(temp, fieldnames=list(rows[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        staging.replace(AUDIT_CSV)
+    finally:
+        staging.unlink(missing_ok=True)
 
 
 def main() -> int:
     canonical = load_canonical_counts()
-    included = read_csv_skip_comments(INCLUDED_CSV)
-    corpus = read_csv_skip_comments(CORPUS_CSV)
-    log = read_csv_skip_comments(LOG_CSV)
+    included, log = audit_matches(INCLUDED_CSV, CORPUS_CSV, LOG_CSV)
 
     # Identifiability of canonical includes
     n_canonical_total = canonical["total"]
     n_identified = len(included)
-    n_unidentified = n_canonical_total - n_identified
 
     # Subset breakdown
     subset_canonical = {
@@ -84,32 +137,19 @@ def main() -> int:
         subset_identified[r["subset"]] = subset_identified.get(r["subset"], 0) + 1
 
     # Derived corpus stats
-    n_corpus = len(corpus)
-    n_log = len(log)
+    n_corpus = len(log)
     n_log_include = sum(1 for r in log if r["decision"] == "include")
     n_log_unknown = sum(1 for r in log if r["decision"] == "unknown")
 
-    # Match strategy breakdown (parsed from notes column)
-    n_match_doi = sum(1 for r in log
-                      if r["decision"] == "include" and "doi_exact" in r.get("notes", ""))
-    n_match_title = sum(1 for r in log
-                        if r["decision"] == "include" and "title_jaccard" in r.get("notes", ""))
-
-    # Recall: of the 22 identifiable canonical includes, how many were retrieved?
-    matched_keys = set()
-    for r in log:
-        if r["decision"] == "include":
-            note = r.get("notes", "")
-            for k in [row["bibtex_key"] for row in included]:
-                if f"bibtex_key={k}" in note:
-                    matched_keys.add(k)
-                    break
-    n_matched = len(matched_keys)
-    unmatched_keys = sorted({row["bibtex_key"] for row in included} - matched_keys)
+    matched = [r for r in included if r["snapshot_pmid"]]
+    n_matched = len(matched)
+    n_match_doi = sum(r["snapshot_match"] == "doi_exact" for r in matched)
+    n_match_title = n_matched - n_match_doi
+    unmatched_keys = sorted(r["bibtex_key"] for r in included if not r["snapshot_pmid"])
 
     # Year distribution of derived corpus
     years = []
-    for r in corpus:
+    for r in log:
         try:
             y = int(r["year"])
             if 1900 <= y <= 2100:
@@ -122,15 +162,15 @@ def main() -> int:
 
     # Top journals
     journal_counts: dict[str, int] = {}
-    for r in corpus:
+    for r in log:
         j = r["journal"].strip()
         if j:
             journal_counts[j] = journal_counts.get(j, 0) + 1
     top_journals = sorted(journal_counts.items(), key=lambda x: -x[1])[:10]
 
     # DOI presence in corpus
-    n_with_doi = sum(1 for r in corpus if r.get("doi"))
-    n_with_abstract = sum(1 for r in corpus if r.get("abstract"))
+    n_with_doi = sum(1 for r in log if r.get("doi"))
+    n_with_abstract = sum(1 for r in log if r.get("abstract"))
 
     with CORPUS_CSV.open(encoding="utf-8") as file:
         header = file.readline()
@@ -155,43 +195,63 @@ def main() -> int:
     md.append("|---|---|---|---|")
     md.append(f"| Records identified (databases) | {canonical['records_identified_databases']} (5 databases combined) | {n_corpus} (PubMed only) | The searches differ in scope and date. |")
     md.append(f"| Records identified (other) | {canonical['records_identified_other_sources']} (citation tracking) | 0 | Citation tracking not re-implemented in the derivation chain. |")
-    md.append(f"| Records screened (after dedup) | {canonical['records_screened']} | {n_log} | These records have no recovered screening decisions. |")
-    md.append(f"| Total included in synthesis | {canonical['total']} | {n_log_include} confirmed (positive-unlabeled) | Only {n_identified} of {n_canonical_total} canonical includes are enumerated in structured form (see below). |")
+    md.append(f"| Records in the screening log | {canonical['records_screened']} screened | {n_corpus} saved records | These records have no recovered screening decisions. |")
+    md.append(f"| Coverage | {n_canonical_total} reported inclusions | {n_log_include} reconstructed links | The curated list identifies {n_identified} papers. |")
     md.append("")
 
     md.append(f"The snapshot reports **{reported:,} hits** and contains **{n_corpus:,} records**. The difference of {reported - n_corpus} is unexplained. The log covers only the saved records.")
     md.append("")
     md.append("## Identifiable canonical includes")
     md.append("")
-    md.append(f"Of the **{n_canonical_total} included studies** recorded in the canonical PRISMA flow, **{n_identified}** have a structured entry in `included_papers.csv`. The curated list in `scripts/extract_included_list.py` uses the analysis and `supplementary/risk_of_bias.csv`. The gap of **{n_unidentified}** cannot be interpreted as a count of hidden positives in the PubMed snapshot.")
+    md.append(
+        f"The historical flow reports **{n_canonical_total} inclusions**. "
+        f"The [curated list](screening/included_papers.csv) identifies **{n_identified} papers**. "
+        "The flow counts some papers more than once. Subtracting these totals cannot "
+        "establish how many papers are missing or eligible."
+    )
     md.append("")
-    md.append("| Subset | Canonical (PRISMA) | Identified | Gap |")
+    md.append("| Subset | Historical count | Curated papers | Linked papers |")
     md.append("|---|---:|---:|---:|")
     for name, canon in subset_canonical.items():
         ident = subset_identified.get(name, 0)
-        gap = canon - ident
-        md.append(f"| {name} | {canon} | {ident} | {gap} |")
-    md.append(f"| **Total** | **{sum(subset_canonical.values())}** | **{sum(subset_identified.values())}** | **{sum(subset_canonical.values()) - sum(subset_identified.values())}** |")
+        linked = sum(row["subset"] == name for row in matched)
+        md.append(f"| {name} | {canon} | {ident} | {linked} |")
+    md.append(f"| **Total** | **{n_canonical_total}** | **{n_identified}** | **{n_matched}** |")
     md.append("")
     md.append("The historical psychophysiology count of nine includes three comparisons from Kircanski 2012 and one from McRae 2010. The list identifies seven papers. The revised analysis excludes the unrecoverable McRae estimate, leaving eight contrasts from six studies. Subset counts and unique papers therefore use different units.")
     md.append("")
 
     md.append("## Matches in the saved snapshot")
     md.append("")
-    md.append(f"Of the **{n_identified}** canonical-identifiable includes, the snapshot matched **{n_matched}** ({100 * n_matched / n_identified:.1f}%) — {n_match_doi} matched by DOI, {n_match_title} matched by title-fuzzy.")
+    md.append(
+        f"The [match audit](screening/match_audit.csv) links **{n_matched} of {n_identified}** "
+        f"curated papers to saved records ({n_match_doi} by DOI and {n_match_title} by title). "
+        "Compare the original fields side by side before reuse. "
+        "The [field guide](screening/README.md#check-a-link) explains the review flags."
+    )
     md.append("")
+    flagged = [row for row in matched if row["review_flags"]]
+    if flagged:
+        md.append("| Curated key | PMID | Curated year | Snapshot year | Review flags |")
+        md.append("|---|---|---|---|---|")
+        for row in flagged:
+            flags = row["review_flags"].replace("|", ", ")
+            md.append(
+                f"| `{row['bibtex_key']}` | {row['snapshot_pmid']} | {row['year']} | "
+                f"{row['snapshot_year']} | `{flags}` |"
+            )
+        md.append("")
     if unmatched_keys:
         md.append(f"**Identifiable includes without a match in the saved snapshot** ({len(unmatched_keys)}):")
         md.append("")
         for k in unmatched_keys:
             md.append(f"- `{k}`")
         md.append("")
-        md.append("These misses fall into two categories:")
-        md.append("")
-        md.append("1. **Old or specialised journals** with weaker PubMed indexing (e.g., NeuroReport 2000-era papers).")
-        md.append("2. **Background-citation meta-analyses** whose abstracts focus on cognitive reappraisal or amygdala activation rather than affect labeling specifically — they appear in the manuscript as foundational context, but their abstracts don't trigger the affect-labeling Boolean.")
-        md.append("")
-        md.append("ML researchers using this dataset should consider these as known-positive examples to add manually if needed.")
+        md.append(
+            "The saved files cannot explain why a paper lacks a match. "
+            "Keep these papers separate from the unmatched PubMed records, "
+            "whose eligibility is unknown."
+        )
     md.append("")
 
     md.append("## Derived corpus characteristics")
@@ -214,8 +274,8 @@ def main() -> int:
     md.append("")
     md.append("| decision | rows | % |")
     md.append("|---|---:|---:|")
-    md.append(f"| include | {n_log_include} | {100 * n_log_include / max(n_log, 1):.2f}% |")
-    md.append(f"| unknown | {n_log_unknown} | {100 * n_log_unknown / max(n_log, 1):.2f}% |")
+    md.append(f"| include | {n_log_include} | {100 * n_log_include / n_corpus:.2f}% |")
+    md.append(f"| unknown | {n_log_unknown} | {100 * n_log_unknown / n_corpus:.2f}% |")
     md.append("")
     md.append("This is a **positive-unlabeled** dataset. The proportion of eligible studies among unmatched records is unknown. Do not treat these rows as verified exclusions.")
     md.append("")
@@ -238,6 +298,8 @@ def main() -> int:
     md.append("")
 
     OUT_MD.parent.mkdir(parents=True, exist_ok=True)
+    write_audit(included)
+    print(f"[OK] Wrote {AUDIT_CSV.relative_to(REPO_ROOT)} ({n_identified} papers)")
     OUT_MD.write_text("\n".join(md), encoding="utf-8", newline="\n")
     print(f"[OK] Wrote {OUT_MD.relative_to(REPO_ROOT)} ({len(md)} lines)")
     return 0

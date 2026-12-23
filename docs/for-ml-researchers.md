@@ -16,7 +16,8 @@ The README has a brief orientation section; this document is the deep dive.
 | [`data/screening/screening_log.schema.json`](../data/screening/screening_log.schema.json) | — | JSON Schema 2020-12 for the screening log. |
 | [`prereg/PROSPERO_preregistration.md`](../prereg/PROSPERO_preregistration.md) | — | The eligibility criteria — the natural-language definition of "include" that your model is trying to learn. |
 | [`data/exclusion_reason_codebook.md`](../data/exclusion_reason_codebook.md) | — | The 6 full-text exclusion reasons + 4 broader title/abstract reasons used in the original review. Suitable as a multi-class extension target. |
-| [`data/QUALITY_REPORT.md`](../data/QUALITY_REPORT.md) | — | Honest report of canonical vs. derived counts, recall of canonical includes in the PubMed re-query, year/journal distributions, and class balance. |
+| [Match audit](../data/screening/match_audit.csv) | 22 | Review the original fields and [flags](../data/screening/README.md#check-a-link) before using a match for evaluation. Keep linkage fields out of model features. |
+| [Quality report](../data/QUALITY_REPORT.md) | — | Historical counts, snapshot coverage, flagged matches, year and journal distributions and class balance. |
 
 ---
 

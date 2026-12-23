@@ -37,6 +37,7 @@ TABLES = (
     "data/screening/included_papers.csv",
     "data/screening/all_references.csv",
     "data/screening/derived_screening_log.csv",
+    "data/screening/match_audit.csv",
     "meta-analysis/extracted_effect_sizes.csv",
     "meta-analysis/contrast_sources.csv",
     "meta-analysis/leave_one_out.csv",
