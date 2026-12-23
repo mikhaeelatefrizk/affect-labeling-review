@@ -18,6 +18,14 @@ Eight contrasts from six studies give **Hedges’ g = −0.49** for peripheral r
 
 **Correction since the archived preprint.** The earlier regression reported the slope’s p-value for the intercept. The corrected exploratory intercept test gives p = .0052. Few studies, shared comparisons and dependence between standardized effects and standard errors limit interpretation. This diagnostic cannot establish publication bias. The pooled estimate is unchanged. See [methods and sources](docs/methodology-deep-dive.md).
 
+## Trace a result to its source
+
+For each of the eight contrasts, [contrast_sources.csv](meta-analysis/contrast_sources.csv)
+links the effect-size row to its publication, the reconstructed PubMed match and the
+recorded risk-of-bias judgment. Use the [join instructions](meta-analysis/README.md#trace-a-contrast)
+to see which comparisons come from the same study. A missing snapshot match does not
+remove a study from the analysis.
+
 ## What survives of screening
 
 One reviewer screened the papers. The [written protocol](prereg/PROSPERO_preregistration.md) proposed two reviewers and was never submitted to PROSPERO. There is no inter-rater agreement estimate.
@@ -36,7 +44,7 @@ python -B -m unittest discover -s tests
 python scripts/reproduce.py verify
 ```
 
-The verifier rebuilds in a temporary directory, compares ten text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
+The verifier rebuilds in a temporary directory, compares eleven text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
 
 [Reproduction guide](docs/reproducibility-guide.md) · [Analysis code](meta-analysis/) · [Search strategy](data/searches/search_strategy.md) · [Risk of bias](supplementary/) · [PRISMA checklist](prisma/PRISMA_2020_checklist.md) · [Guides for readers](docs/)
 

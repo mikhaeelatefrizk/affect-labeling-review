@@ -4,9 +4,13 @@ How to contribute back to the open-research package — by adding a second-coder
 
 ---
 
-## A. Second-coder screening pass — the most valuable addition
+## A. Independent screening of the saved PubMed records
 
-The single highest-value contribution to this package would be a second independent screening pass over the corpus. The written protocol called for two coders; in execution, only one was available. Adding a second coder's decisions retrospectively would let Cohen's κ be computed and the dataset move from positive-unlabelled to fully-labelled.
+The original reviewer’s decisions are unavailable at the paper level. The reconstructed
+log links papers to a later search. Its unknown records cannot be used as exclusions.
+A new screen produces one set of human judgments. To estimate agreement, collect two
+independent sets of decisions on the same records at the same stage, then compare them
+before resolving disagreements. This measures agreement for the new exercise only.
 
 ### What to do
 
@@ -25,11 +29,13 @@ The single highest-value contribution to this package would be a second independ
 - `exclusion_reason` — if `decision = exclude`, pick from the codebook ([`data/exclusion_reason_codebook.md`](../data/exclusion_reason_codebook.md)).
 - `notes` — free text for borderline cases. Strongly encouraged.
 
-### What happens when the PR is merged
+### Reporting agreement
 
-- A new file `scripts/build_inter_rater_agreement.py` will be added to compute Cohen's κ between your screen and the canonical-include subset.
-- The `data/QUALITY_REPORT.md` will gain an "Inter-rater agreement" section with κ, percent agreement, and a confusion matrix.
-- The PROSPERO file Section 19 will be updated to reflect the realised inter-rater statistic.
+Keep the two dated logs separate. Record each reviewer’s identity using a stable code.
+Match the logs by record ID and check that each ID refers to the same citation. Report
+coverage, missing decisions and the complete decision table before any agreement
+statistic. Do not compare one human log against the reconstructed matches as if the
+matches were a second reviewer’s judgments.
 
 ### What you'll be cited for
 
@@ -89,12 +95,12 @@ If a new study meets the meta-analytic eligibility criteria (peripheral physiolo
 
 ### What to do
 
-1. Compute Hedges' *g* using the conversion formulas in `meta-analysis/run_meta_analysis.py`.
-2. Add a row to the `studies = [...]` list at the top of `run_meta_analysis.py`.
-3. Run `python meta-analysis/run_meta_analysis.py` — every CSV and figure regenerates.
-4. Run `python prisma/build_prisma.py` to update the count if the study should be reflected in the PRISMA flow.
-5. Update `prisma/prisma_counts.csv` to increment the appropriate subset.
-6. Open a PR.
+1. Check the source publication, document the comparison and record how each input was extracted.
+2. Add the publication to `references.bib` and the curated list in `scripts/extract_included_list.py` if needed. Reuse the same `study_id` for contrasts from one paper.
+3. Add the contrast to `studies` in `meta-analysis/run_meta_analysis.py`. Include the sample sizes, design, effect and limitations. Identify any shared arms.
+4. Check the matching row in `supplementary/risk_of_bias.csv` and its exact label in `BIAS_LABELS` in `scripts/build_contrast_sources.py`. Preserve pending assessments as such.
+5. Run `python scripts/reproduce.py build` on a separate branch. Review the [contrast links](../meta-analysis/README.md#trace-a-contrast), numerical changes, figures, manuscript and tests. Keep the historical PRISMA counts intact when adding later evidence.
+6. Document the revised search and screening separately, update the expected coverage checks after review and run the [verification commands](reproducibility-guide.md). Submit the evidence and changes together for review.
 
 This will change the headline pooled *g* and the heterogeneity metrics. The maintainer will review the inclusion judgment carefully (these are substantive scientific changes, not tooling changes).
 
