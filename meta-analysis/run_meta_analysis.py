@@ -8,6 +8,7 @@ The eight contrasts are from six studies. The published model treats each
 contrast as independent, including three comparisons with a shared arm.
 """
 
+from math import fsum
 from numbers import Integral, Real
 from pathlib import Path
 
@@ -312,12 +313,13 @@ def _variance_estimates(g, var):
     def profile(x):
         v = var + x
         w = 1.0 / v
-        total = w.sum()
-        delta = g - w @ g / total
-        residual = w @ (delta**2)
+        # Avoid backend-dependent vector dot products in the score roots.
+        total = fsum(w)
+        delta = g - fsum(w * g) / total
+        residual = fsum(w * delta**2)
         # Restricted log likelihood and its derivative, both times two.
         likelihood = -(np.log(v).sum() + np.log(total) + residual)
-        score = (w**2) @ (delta**2) - total + (w @ w) / total
+        score = fsum(w**2 * delta**2) - total + fsum(w**2) / total
         return likelihood, score, residual - df
 
     # The centered sum of squares bounds both roots from above. In an
@@ -466,8 +468,12 @@ def main():
                        float_format="%.12g", lineterminator="\n")
     omission.to_csv(outdir / "tabibnia_omission_v1.csv", index=False,
                     float_format="%.12g", lineterminator="\n")
-    estimator_intervals(studies).to_csv(outdir / "estimator_intervals_v1.csv", index=False,
-                                        float_format="%.12g", lineterminator="\n")
+    # Fixed decimal places give every endpoint the same absolute precision
+    # even when it is near zero. Keep the correlation keys as in the other grids.
+    intervals = estimator_intervals(studies)
+    intervals["paired_r"] = intervals["paired_r"].map(lambda x: f"{x:g}")
+    intervals.to_csv(outdir / "estimator_intervals_v1.csv", index=False,
+                     float_format="%.12f", lineterminator="\n")
     with open(outdir / "results_summary.txt", "w", encoding="utf-8", newline="\n") as f:
         f.write("RANDOM-EFFECTS META-ANALYSIS - AFFECT LABELING / PHYSIOLOGY\n")
         f.write("=" * 60 + "\n\n")

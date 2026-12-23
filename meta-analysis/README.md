@@ -197,7 +197,8 @@ The interpretation of uncertainty depends on the interval method.
 | Tabibnia omitted | 36 | 0 | 20 | 28 |
 
 These counts use the unrounded limits, including equality with zero. The
-table stores 12 significant digits. The scenarios reuse data and cannot be
+table stores the estimates and interval limits to 12 decimal places.
+The scenarios reuse data and cannot be
 interpreted as independent tests or replication probabilities. No choice
 resolves the source discrepancy or establishes that the outcomes are
 interchangeable.

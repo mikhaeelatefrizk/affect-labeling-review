@@ -125,6 +125,18 @@ class MetaAnalysisTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "six-study"):
             analysis.estimator_intervals(analysis.studies[:-1])
 
+    def test_intervals_have_uniform_absolute_precision(self):
+        with (SCRIPT.parent / "estimator_intervals_v1.csv").open(encoding="utf-8", newline="") as f:
+            saved = list(csv.DictReader(f))
+        self.assertEqual(len(saved), 96)
+        for row in saved:
+            self.assertIn(row["paired_r"], ("0", "0.25", "0.5", "0.75"))
+            for field in ("g", "tau2", "ci_lo", "ci_hi", "q", "hk_lo", "hk_hi", "mkh_lo", "mkh_hi"):
+                if row["kircanski_contrast"] == "all_three" and field in ("q", "hk_lo", "hk_hi", "mkh_lo", "mkh_hi"):
+                    self.assertEqual(row[field], "")
+                else:
+                    self.assertRegex(row[field], r"^-?[0-9]+[.][0-9]{12}$")
+
     def test_estimator_grid_against_independent_contrasts(self):
         # Work in differences from the final observation. This eliminates
         # the common mean without using the production profile score.
