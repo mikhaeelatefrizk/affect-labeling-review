@@ -31,6 +31,69 @@ The displayed *t* has only two decimals. Rounding could explain the small differ
 
 ---
 
+## Source sensitivity
+
+Three saved inputs need further source documentation. This working-copy audit checks
+specific numbers against the reports. It does not constitute a second independent
+extraction. The archived preprint and the numerical inputs have not been changed.
+
+| Report | What can be traced | What a second extractor needs to supply |
+|---|---|---|
+| [Tabibnia 2008](https://pmc.ncbi.nlm.nih.gov/articles/PMC4727455/) | Experiment 2, pp. 312–313. The two allocations total 32. The [check above](#tabibnia-extraction-check) gives 30 degrees of freedom under an unadjusted two-group calculation, while the report gives 32. | The exact model, analysis counts and conversion behind the stored *d* of −0.923. |
+| [Niles 2015](https://doi.org/10.1016/j.brat.2015.03.004) | Table 1 gives 52 and 48 at the first assessment, then 43 and 42, then 41 and 40. These are group totals. Signal exclusions also varied by assessment. Sections 1.5, 1.6 and 2.2.1 describe the model and results. | The exact time contrast, the basis for using 20 in each arm and the statistic and standardizer that yield the stored *d* of −0.691. |
+| [Matejka 2013](https://doi.org/10.3389/fpsyg.2013.00260) | The Participants section gives 23 for skin conductance. The Results section reports a focus effect of *F*(1, 1630) = 4.84 during emotion regulation. | The participant-level contrast, standardizer and calculation behind the stored *d* of −0.502. |
+
+### Why the missing information matters
+
+**Niles.** The authors modeled counts with Poisson regression. Their group-by-time
+results concern differences in change. A comparison between groups at a single
+assessment asks a different question. Section 1.6 and the effect sizes printed in
+section 2.2.1 for recovery also warrant reconciliation. The review previously
+described an unspecified conversion from *t* and degrees of freedom. We could not
+trace that conversion or the two analysis counts in the [full report](https://static1.squarespace.com/static/651b09f505bc433349d85ab7/t/651d37f466fcd66d90ec67e3/1696413688461/Niles%282015%29BRT.pdf).
+Substituting the Table 1 totals or the reported change effects would alter the
+question or its weighting without resolving the extraction.
+
+**Matejka.** The [published model](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00260/full)
+uses repeated observations with a random intercept. The denominator degrees of
+freedom belong to that model. The number 23 describes participants. Converting the
+model test as though it were a paired test on 23 independent differences would require
+additional assumptions. The publication DOI above augments the historical
+title-based match. The frozen search record retains its original metadata.
+
+### What changes if the inputs are omitted?
+
+The [source table](../meta-analysis/source_sensitivity_v1.csv) keeps or drops each
+of these three studies in every combination. Each row uses one Kircanski
+comparison, so its six-study reference differs from the eight-contrast primary fit.
+All rows are exploratory. The remaining studies also have limitations, including
+approximate variances and incomplete bias assessments.
+
+| Studies omitted | Studies left | Normal | Knapp–Hartung | Modified Knapp–Hartung |
+|---|---:|---:|---:|---:|
+| None | 6 | 0 | 0 | 0 |
+| Tabibnia | 5 | 0 | 20 | 28 |
+| Niles | 5 | 0 | 36 | 36 |
+| Matejka | 5 | 0 | 33 | 36 |
+| Tabibnia and Niles | 4 | 0 | 36 | 36 |
+| Tabibnia and Matejka | 4 | 12 | 36 | 36 |
+| Niles and Matejka | 4 | 17 | 36 | 36 |
+| All three | 3 | 36 | 36 | 36 |
+
+The last three columns count 95% intervals that include zero out of 36 fits per
+row. The fits cross three comparators, four paired correlations and three
+variance estimators. They reuse data. The counts cannot be interpreted as
+probabilities. Omission can shift the pooled mean and change interval width
+through the remaining weights, heterogeneity and degrees of freedom.
+Omitting all three leaves geographically and
+methodologically different evidence. It cannot determine whether any particular
+input is wrong or whether the effect is zero.
+
+For a worked example, select the exposure-only comparator, *r* = 0.5 and DL.
+The six-study estimate is −0.415 with a modified Knapp–Hartung 95% interval of
+[−0.760, −0.070]. With all three unresolved inputs omitted it is −0.226
+[−0.944, +0.492]. [Recompute the table offline](../meta-analysis/README.md#check-source-sensitivity).
+
 ## Why DerSimonian-Laird τ²?
 
 The written protocol proposed DerSimonian–Laird for the primary analysis. The saved code implements this estimator. The [estimator comparison](../meta-analysis/README.md#compare-estimators-and-confidence-intervals) now reports the proposed restricted maximum likelihood and Paule–Mandel checks. The combinations with alternative correlations, study omissions and interval methods are post hoc.

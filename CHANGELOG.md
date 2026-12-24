@@ -10,6 +10,9 @@ For any release, the canonical archive of record is the corresponding Zenodo dep
 
 ## Unreleased
 
+- Flagged the unresolved transformations or counts for Tabibnia, Niles and Matejka. Preserved the archived model inputs and added 288 independently checkable post hoc fits covering joint omissions.
+- Separated new screening decisions from historical targets. A new log can be checked for exact coverage of a supplied corpus.
+
 - Added REML and Paule–Mandel sensitivity estimates and compared confidence intervals with one contrast per study. The original pooled estimate is unchanged.
 - Identified the Kircanski effects as adjusted changes between tests. Clarified the study counts, masking evidence, Tabibnia allocation counts and limitations of the laboratory comparison.
 

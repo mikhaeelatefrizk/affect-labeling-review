@@ -45,6 +45,7 @@ class MetaAnalysisTests(unittest.TestCase):
                 cells = [cell.strip() for cell in line.strip("|").split("|")]
                 self.assertEqual(len(cells), 8)
                 self.assertEqual(cells[0].split(" (")[0], effect.study.split(" (")[0])
+                self.assertEqual("unresolved" in cells[0], effect.derivation == "unresolved")
                 if effect.study_id == "kircanski2012":
                     self.assertIn(f"({cells[2].removeprefix('AL ')})", effect.study)
                 self.assertEqual(cells[3:6], [effect.design, str(effect.n1), str(effect.n2)])
@@ -405,7 +406,8 @@ class MetaAnalysisTests(unittest.TestCase):
             for filename in ("extracted_effect_sizes.csv", "leave_one_out.csv",
                              "leave_one_study_out.csv", "assumption_sensitivity.csv",
                              "tabibnia_omission_v1.csv", "estimator_intervals_v1.csv",
-                             "study_influence_v1.csv", "results_summary.txt"):
+                             "study_influence_v1.csv", "source_sensitivity_v1.csv",
+                             "results_summary.txt"):
                 content = (directory / filename).read_bytes()
                 self.assertNotIn(b"\r", content)
                 self.assertEqual(content, (SCRIPT.parent / filename).read_bytes(), filename)

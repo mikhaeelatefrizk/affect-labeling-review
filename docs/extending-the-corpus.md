@@ -16,18 +16,23 @@ before resolving disagreements. This measures agreement for the new exercise onl
 
 1. Clone the repo and locate [`data/screening/screening_log.template.csv`](../data/screening/screening_log.template.csv). It's a single-row template that defines the column shape.
 2. Re-screen the 3,892 PubMed-derived records (in [`data/screening/derived_corpus.csv`](../data/screening/derived_corpus.csv)) against the eligibility criteria in [`prereg/PROSPERO_preregistration.md`](../prereg/PROSPERO_preregistration.md) §10–13.
-3. Save your decisions as `data/screening/screening_log__second_screen_<your-name>_<YYYY-MM-DD>.csv`, one row per record, conformant to [`data/screening/screening_log.schema.json`](../data/screening/screening_log.schema.json).
-4. Open a PR with your CSV. Use the `data` issue template if you have questions.
+3. Replace the example row. Keep a separate [CSV](../data/screening/screening_log.schema.json) for each reviewer, with one decision per record. Use a stable reviewer code.
+4. Check each log against the exact file screened. For the saved PubMed snapshot, run
+   `python scripts/validate_screening_log.py --corpus data/screening/derived_corpus.csv reviewer-a.csv reviewer-b.csv`.
+   For one reviewer, omit the second filename. A pass checks coverage and row validity. It cannot establish independence or agreement.
+5. Before contributing any CSV, remove personal or confidential information and check permission to share it. Use the [data correction form](https://github.com/mikhaeelatefrizk/affect-labeling-review/issues/new?template=data_correction.yml) for questions about the data.
 
 ### Schema fields you must populate
 
 - `record_id` — match the existing `record_id` from `derived_corpus.csv` (this is how the join happens).
-- `title`, `decision` — required.
-- `decision_stage` — `title_abstract` (most realistic) or `combined`.
-- `screener_id` — your initials or a stable identifier (e.g., `MA-Wahba-2026-T2`).
+- `title` — copy the candidate title exactly. The validator also compares PMIDs and DOIs when both files supply them.
+- `decision` — `include` or `exclude` for the recorded stage.
+- `decision_stage` — `title_abstract`, `full_text` or `combined`.
+- `screener_id` — use a reviewer code such as `reader-A`. The example and reconstruction codes are reserved.
 - `screening_date` — ISO date.
 - `exclusion_reason` — if `decision = exclude`, pick from the codebook ([`data/exclusion_reason_codebook.md`](../data/exclusion_reason_codebook.md)).
-- `notes` — free text for borderline cases. Strongly encouraged.
+- `synthesis_subset` — required for `include`. Use a [listed subset](../data/exclusion_reason_codebook.md#inclusion-side-note).
+- `notes` — required when the exclusion reason is `other`. Optional otherwise.
 
 ### Reporting agreement
 
@@ -45,7 +50,9 @@ The screening-log file you contribute will be co-authored on any future paper th
 
 ## B. Broadening database coverage beyond PubMed
 
-The PubMed-derived corpus (n = 3,892) is the only programmatically accessible substitute for the canonical 1,842-record retrieval (which used five databases). PsycINFO, Web of Science Core, Scopus, and Cochrane Central require institutional or paid API access, which the maintainer doesn't have. If you do, you can add their records to broaden the unlabelled pool.
+The saved PubMed snapshot contains 3,892 candidates. The original five-database search
+reported 1,842 records and its exports are unavailable. Treat a new multi-database search
+as a separate collection. Record source, date, query and counts before deduplication.
 
 ### Re-running the PubMed derivation first
 
@@ -60,7 +67,7 @@ python scripts/build_derived_corpus.py
 
 ### What to do
 
-1. Paste the canonical Boolean query from [`data/searches/search_strategy.md`](../data/searches/search_strategy.md) into your institution's interface for one of the four blocked databases.
+1. Start with the [written query](../data/searches/search_strategy.md#search-query-canonical) and document adaptations for each database you can access.
 2. Export results as RIS / .ciw / CSV / BibTeX as appropriate.
 3. Convert to the `derived_corpus.csv` schema (columns: `record_id`, `pmid`, `doi`, `title`, `abstract`, `year`, `authors`, `journal`, `source_database`).
 4. Set `source_database` to one of: `psycinfo`, `web_of_science`, `scopus`, `cochrane_central`.
@@ -83,9 +90,12 @@ If you can substantiate another inclusion, open a [data correction issue](https:
 
 - The paper's DOI
 - The manuscript section where the paper is cited
-- Your inferred `subset` (psychophys / neuroimaging_neurostim / behavioral_self_report / clinical_patient_populations / prior_meta_analyses)
+- The evidence for inclusion and your proposed [subset code](../data/exclusion_reason_codebook.md#inclusion-side-note)
 
-The maintainer will confirm the subset assignment and add the row to `included_papers.csv`. Goal: get to 100 / 100 over time.
+A manuscript citation alone cannot establish inclusion. The historical tally of 100
+mixes papers and contrasts. The number of distinct included papers remains unknown.
+Document any supported correction to the curated list in [its source](../scripts/extract_included_list.py)
+and retain the original historical counts.
 
 ---
 
@@ -133,4 +143,4 @@ By opening a PR you agree that your contribution is licensed under the same term
 
 ---
 
-*This guide is part of the open-research package archived at Zenodo DOI [10.5281/zenodo.20109595](https://doi.org/10.5281/zenodo.20109595). Last updated for v1.1.1 (September 2026).*
+This working guide includes screening checks added after [archived preprint v1.1.1](https://doi.org/10.5281/zenodo.22306449).
