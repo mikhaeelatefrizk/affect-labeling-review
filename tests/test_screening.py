@@ -240,6 +240,26 @@ class ScreeningTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(check.main(args), 1)
 
+    def test_hand_log_nonprinting_fields_and_reserved_aliases(self):
+        first, second = self.human_rows()
+        first["screener_id"] = second["screener_id"] = "مراجع أ\u200f"
+        build.write_log(self.hand, [first, second], ["# Fictional"])
+        self.assertFalse(check.validate_file(self.hand, self.schema)[2])
+        for changes in ({"screener_id": "\u200f"}, {"screener_id": "manuscript_extract_2026\u200f"},
+                        {"screener_id": "derived_pubmed_\u200b2026"}, {"title": "\u200e"},
+                        {"doi": "10.1234/\u200b"}, {"exclusion_reason": "other", "notes": "\u200f"}):
+            with self.subTest(changes=changes):
+                build.write_log(self.hand, [first, dict(second, **changes)], ["# Fictional"])
+                rows, valid, errors, _ = check.validate_file(self.hand, self.schema)
+                self.assertEqual((rows, valid), (2, 1))
+                self.assertTrue(errors)
+                self.assertNotIn("مراجع", str(errors))
+                self.assertNotIn("\u200f", str(errors))
+        for record in ("a\u200b,Bus,1,", "a,\u200f,1,", "a,Bus,1\u200e,", "a,Bus,1,10.1234/\u200b"):
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                self.corpus.write_text("record_id,title,pmid,doi\n" + record + "\n", encoding="utf-8")
+                check.load_candidates(self.corpus)
+
     def test_matching_totals_do_not_establish_coverage(self):
         self.corpus.write_text("record_id,title,pmid,doi\na,Transit times,101,10.1234/bus\nb,Transit fares,,\n",
                                encoding="utf-8")
