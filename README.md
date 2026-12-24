@@ -8,6 +8,12 @@ Does putting a feeling into words change the body's response? This review looks 
 
 Eight contrasts from six studies give **Hedges’ g = −0.49** for peripheral responses. The 95% confidence interval for the mean is [−0.73, −0.26]. The **95% prediction interval [−1.07, +0.08] crosses zero**, so another study could plausibly find an effect in either direction.
 
+**Before citing this estimate**, read the [source audit](docs/methodology-deep-dive.md#source-sensitivity).
+Three inputs remain unresolved. In a post hoc check using one comparison per study,
+omitting Tabibnia, Niles and Matejka together leaves three studies. Every 95%
+interval checked in that subset includes zero. This shows substantial uncertainty.
+The [288 fits](meta-analysis/README.md#check-source-sensitivity) reuse the same data.
+
 ![Forest plot showing eight contrasts and the pooled physiological estimate](figures/forest_plot.png)
 
 | Check | Result | Interpretation |

@@ -32,7 +32,8 @@ class ReproductionTests(unittest.TestCase):
             reproduce.verify(self.saved, self.new)
 
     def test_stale_estimator_and_influence_tables_are_rejected(self):
-        for name in ("estimator_intervals_v1.csv", "study_influence_v1.csv"):
+        for name in ("estimator_intervals_v1.csv", "study_influence_v1.csv",
+                     "source_sensitivity_v1.csv"):
             with self.subTest(name=name):
                 path = self.saved / "meta-analysis" / name
                 original = path.read_bytes()

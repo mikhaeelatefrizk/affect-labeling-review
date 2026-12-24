@@ -1,6 +1,8 @@
 # Exclusion reason codebook
 
-Authoritative definitions for the codes used in the `exclusion_reason` field of the screening log. Counts shown are from `prisma/prisma_counts.txt` (full-text exclusions only — title/abstract exclusions were not categorized per-paper in the original review).
+The [historical flow](../prisma/prisma_counts.csv) gives aggregate full-text exclusion
+counts. Individual reasons are unavailable. References to PROSPERO below refer to the
+[written protocol](../prereg/PROSPERO_preregistration.md), which was never submitted for registration.
 
 ## Full-text exclusion codes
 
@@ -29,11 +31,13 @@ The 1,289 title/abstract exclusions in the original review were not categorized 
 
 ## Inclusion-side note
 
-A paper that survives both screening stages is recorded with `decision = include` and assigned a `synthesis_subset` value:
+For a new log, assign one `synthesis_subset` to each `include` decision at the recorded
+stage. The historical counts below mix papers and contrasts. The number of unique
+included papers is unknown. Do not duplicate records to reach these totals.
 
-| Subset | Count | Used in |
+| Subset | Historical count | Used in |
 |--------|-------|---------|
-| `psychophysiology_meta_analysis` | 9 | Quantitative random-effects meta-analysis |
+| `psychophysiology_meta_analysis` | 9 | Nine historical contrasts from seven papers. The [current analysis](../meta-analysis/README.md) retains eight contrasts from six papers. |
 | `neuroimaging_neurostim` | 42 | Narrative synthesis (foundational neuroscience) |
 | `behavioral_self_report` | 28 | Narrative synthesis (behavioral evidence) |
 | `clinical_patient_populations` | 12 | Narrative synthesis (clinical applications) |

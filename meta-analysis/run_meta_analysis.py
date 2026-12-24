@@ -8,6 +8,7 @@ The eight contrasts are from six studies. The published model treats each
 contrast as independent, including three comparisons with a shared arm.
 """
 
+from itertools import product
 from math import fsum
 from numbers import Integral, Real
 from pathlib import Path
@@ -17,13 +18,10 @@ import pandas as pd
 from scipy import stats
 from scipy.optimize import brentq
 
-# All eight Cohen's d values are extracted from published reports (Kircanski
-# 2012 reports d directly). Where only F, t, or condition means and SDs were
-# available, d was computed via Borenstein, Hedges, Higgins, & Rothstein (2009)
-# conversions. Hedges' small-sample correction J = 1 - 3/(4*df - 1) converts d
-# to g for synthesis. Negative values indicate AL produced LOWER physiological
-# arousal. Every row carries `derivation="extracted"`; the field exists so that
-# any future imputed value has to declare itself.
+# The archived numerical inputs are fixed for reproducibility. "unresolved"
+# means the source check did not establish the saved transformation or its
+# sample, not that the paper is invalid. See docs/methodology-deep-dive.md.
+# J = 1 - 3/(4*df - 1) converts d to g. A negative sign favors lower arousal.
 #
 # CORRECTION HISTORY. Through v1.0.1 this list carried nine rows, three of them
 # (Plaisted 2022, McRae 2010, Fitzpatrick 2019) round stand-in values encoding
@@ -67,15 +65,18 @@ studies = [
          note=KIRCANSKI_NOTE),
     dict(study_id="tabibnia2008", study="Tabibnia 2008 (Exp 2: neg-label vs. exposure)", year=2008,
          lab="UCLA", n1=17, n2=15, d=-0.923, design="between",
-         derivation="extracted",
+         derivation="unresolved",
          note="SCR Day 8. The paper reports t(32)=2.61 and gender adjustment for SCR. "
          "Using allocation counts n1=17 and n2=15 as if unadjusted, "
          "the standard independent-groups conversion gives df=30 and signed "
          "d=-0.924582 from the displayed t. The saved d=-0.923 is retained. "
          "The unrounded t and the reason for the df difference are unknown."),
     dict(study_id="niles2015", study="Niles 2015 (SCR-NS, recovery)", year=2015, lab="UCLA",
-         n1=20, n2=20, d=-0.691, design="between", derivation="extracted",
-         note="NS-SCR during recovery; reconstructed from t,df"),
+         n1=20, n2=20, d=-0.691, design="between", derivation="unresolved",
+         note="Unresolved. Niles et al. (2015), Table 1 and sections 1.5, 1.6 and 2.2. "
+              "Recovery SCR-NS was a count outcome modeled using Poisson regression. "
+              "The report does not establish the saved t conversion, d=-0.691 or "
+              "20 per arm. These are retained review inputs, not confirmed analysis counts."),
     dict(study_id="plaisted2022", study="Plaisted 2022 (HR recovery, adolescents, RCT)", year=2022,
          lab="Birmingham/Reading/Oxford", n1=27, n2=27, d=-0.220, design="between",
          derivation="extracted",
@@ -102,8 +103,11 @@ studies = [
          "raw descriptives is a crude summary of that model."),
     dict(study_id="matejka2013", study="Matejka 2013 (emotion-verb. vs. fact, neg)", year=2013,
          lab="Berlin", n1=23, n2=23, d=-0.502, design="within",
-         derivation="extracted",
-         note="Emotion verbalization vs. fact verbalization; SCR"),
+         derivation="unresolved",
+         note="Unresolved. Matejka et al. (2013), Participants and Results. "
+              "23 participants contributed SCR. The focus effect F(1,1630)=4.84 "
+              "comes from a random-intercept model, not a paired test on 23 scores. "
+              "The derivation of the saved participant-level d=-0.502 is unconfirmed."),
 ]
 
 
@@ -150,7 +154,7 @@ def effect_sizes(rows, *, paired_r=PRIMARY_PAIRED_R):
             value = row[field]
             if not isinstance(value, str) or not value.strip() or value.strip() != value:
                 raise ValueError(f"contrast {i}: missing or untrimmed {field}")
-        if row["derivation"] not in ("extracted", "imputed"):
+        if row["derivation"] not in ("extracted", "unresolved", "imputed"):
             raise ValueError(f"contrast {i}: unknown derivation")
         if not isinstance(row["year"], Integral) or not 1000 <= row["year"] <= 9999:
             raise ValueError(f"contrast {i}: expected four-digit year")
@@ -394,6 +398,30 @@ def estimator_intervals(rows):
     return pd.DataFrame(results)
 
 
+def source_sensitivity(rows):
+    """Refit all combinations of three unresolved extractions, with one row per study."""
+    rows = _estimator_rows(rows)
+    flags = ("tabibnia2008", "niles2015", "matejka2013")
+    unresolved = [r["study_id"] for r in rows if r["derivation"] == "unresolved"]
+    if sorted(unresolved) != sorted(flags):
+        raise ValueError("review the source sensitivity design when an extraction changes")
+    out = []
+    for paired_r, choice, selected in _selections(rows):
+        if choice is None:
+            continue
+        for states in product(("included", "omitted"), repeat=len(flags)):
+            drop = [study for study, state in zip(flags, states) if state == "omitted"]
+            frame = selected.loc[~selected.study_id.isin(drop)]
+            n = 6 - len(drop)
+            if len(frame) != n or frame.study_id.nunique() != n:
+                raise ValueError("expected one contrast per retained study")
+            for method, fit in _mean_intervals(frame).items():
+                out.append(dict(paired_r=paired_r, kircanski_contrast=choice,
+                                **dict(zip(flags, states)), method=method,
+                                studies=n, contrasts=n, **fit))
+    return pd.DataFrame(out)
+
+
 def study_influence(rows):
     """Pair each single-comparison, six-study fit with all six whole-study refits."""
     results = []
@@ -513,7 +541,8 @@ def main():
     # Use 11 places in the new file to tolerate differences among platforms.
     for name, table, precision in (
             ("estimator_intervals_v1.csv", estimator_intervals(studies), "%.12f"),
-            ("study_influence_v1.csv", study_influence(studies), "%.11f")):
+            ("study_influence_v1.csv", study_influence(studies), "%.11f"),
+            ("source_sensitivity_v1.csv", source_sensitivity(studies), "%.10f")):
         table["paired_r"] = table["paired_r"].map(lambda x: f"{x:g}")
         table.to_csv(outdir / name, index=False, float_format=precision, lineterminator="\n")
     with open(outdir / "results_summary.txt", "w", encoding="utf-8", newline="\n") as f:

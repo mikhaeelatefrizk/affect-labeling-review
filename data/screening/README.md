@@ -45,6 +45,13 @@ checks found no differences. Independent confirmation still requires reviewing t
 
 ## Validation
 
-From the repository root, run `python scripts/validate_screening_log.py`. This validates the example and the reconstructed rows. A separate, completed hand-coded log can be passed as a file path for reconciliation against the historical totals. A new search could have different totals.
+From the repository root, run `python scripts/validate_screening_log.py` to check the example and reconstruction offline.
+
+For a new human review, use `python scripts/validate_screening_log.py reviewer.csv` to check
+the submitted rows. To verify coverage of the saved PubMed records, use
+`python scripts/validate_screening_log.py --corpus data/screening/derived_corpus.csv reviewer.csv`.
+Each candidate must appear once with the same record ID and title. The historical totals mix
+papers and contrasts and cannot serve as quotas for a new reviewer.
+See [required fields and multiple logs](../../scripts/README.md#check-a-new-screening-pass).
 
 [Quality report](../QUALITY_REPORT.md) · [Evaluation guidance](../../docs/for-ml-researchers.md) · [Reproduction](../../docs/reproducibility-guide.md) · [Data license](../../LICENSE-DATA)

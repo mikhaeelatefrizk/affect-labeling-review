@@ -16,6 +16,7 @@ explains why the saved numerical input remains unchanged.
 | [`extracted_effect_sizes.csv`](extracted_effect_sizes.csv) | The 8 effect sizes from 6 studies, with study identifier, year, lab, sample sizes, design, computed Hedges' *g*, standard error, variance, fixed-effect weight, and 95% CI. |
 | [`leave_one_out.csv`](leave_one_out.csv) | Sensitivity analysis: pooled estimate (and 95% CI) when each contrast is dropped in turn. Ranges from −0.59 (omitting Fitzpatrick 2019) to −0.45 (omitting Kircanski 2012's reappraisal contrast), all sign-stable. |
 | [`estimator_intervals_v1.csv`](estimator_intervals_v1.csv) | [Compare three variance estimators and confidence intervals](#compare-estimators-and-confidence-intervals) across 32 selections of contrasts and paired correlations. |
+| [`source_sensitivity_v1.csv`](source_sensitivity_v1.csv) | [Check all 288 combinations](#check-source-sensitivity) of unresolved inputs, paired correlations, comparators and estimators. |
 | [`study_influence_v1.csv`](study_influence_v1.csv) | [Remove each study in turn](#check-whole-study-influence) from the 36 fits with one comparison per study and check both the mean and its uncertainty. |
 | [`results_summary.txt`](results_summary.txt) | Plain-text summary of the primary, UCLA-only, and other-laboratory pooled estimates plus heterogeneity statistics and Egger's test. |
 | [`leave_one_study_out.csv`](leave_one_study_out.csv) | Omits each entire study in turn. Kircanski 2012 contributes three contrasts. |
@@ -24,6 +25,29 @@ explains why the saved numerical input remains unchanged.
 | [`study_weights_v1.csv`](study_weights_v1.csv) | Shows how the six studies contribute to the primary and laboratory-group estimates, with their recorded bias assessments and snapshot matches. |
 
 The [intercept test](../docs/methodology-deep-dive.md) uses the intercept standard error. The corrected exploratory *p* is .0052. The pooled model still treats shared comparisons as independent.
+
+## Check source sensitivity
+
+Three rows now carry `derivation=unresolved`. See the [source checks](../docs/methodology-deep-dive.md#source-sensitivity)
+for the original reports and the missing information. Entries marked `extracted`
+still carry the limitations described in their notes.
+
+Choose a row in [source_sensitivity_v1.csv](source_sensitivity_v1.csv) by the
+`tabibnia2008`, `niles2015` and `matejka2013` inclusion flags. Compare it with
+all three included, holding `paired_r`, `kircanski_contrast` and `method` fixed.
+Each setting uses one contrast per study. The columns `ci_lo/hi`, `hk_lo/hi`
+and `mkh_lo/hi` are the normal, Knapp–Hartung and modified Knapp–Hartung 95%
+confidence limits for the mean. All variance estimates and interval widths
+are refitted for the retained studies. With only three studies the t intervals
+have two degrees of freedom.
+
+From the repository root, run the following with Python 3.9 or later.
+It uses the standard library and the saved CSV files. It checks the arithmetic
+of the supplied inputs. Checking the extraction itself requires the papers.
+
+```sh
+python -I -B meta-analysis/check_intervals.py --sources --influence
+```
 
 ## Headline result
 

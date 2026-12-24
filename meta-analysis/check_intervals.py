@@ -2,7 +2,8 @@
 
 Run with Python 3.9+ in any directory. The two CSVs may sit beside this file
 or in a folder given as a command-line argument. Add --influence to also check
-study_influence_v1.csv. No packages, network, imports from the analysis or
+study_influence_v1.csv and --sources to check source_sensitivity_v1.csv.
+No packages, network, imports from the analysis or
 spreadsheet software are needed.
 
 This checks the review's stated calculations from d, n1, n2 and design.
@@ -245,7 +246,56 @@ def check_influence(folder, inputs, complete):
     print("Kircanski omission repeats 12 refits across three choices. All rows reuse data.")
 
 
-def compare(folder, *, influence=False):
+def check_sources(folder, inputs):
+    """Check each reported omission using label joins and independent arithmetic."""
+    flags = ("tabibnia2008", "niles2015", "matejka2013")
+    numeric = ("g", "tau2", "ci_lo", "ci_hi") + SMALL
+    columns = ("paired_r", "kircanski_contrast", *flags, "method",
+               "studies", "contrasts", *numeric)
+    for name, row in inputs.items():
+        expected = "unresolved" if IDS[name] in flags else "extracted"
+        if row.get("derivation") != expected:
+            raise ValueError(f"Unexpected extraction status for {name}")
+    saved = {}
+    for row in read_rows(folder / "source_sensitivity_v1.csv", columns):
+        key = (number(row["paired_r"]), row["kircanski_contrast"],
+               tuple(row[tag] for tag in flags), row["method"])
+        if key in saved:
+            raise ValueError(f"Duplicate source fit {key}")
+        saved[key] = row
+
+    critical = {df: t_critical(df) for df in range(2, 6)}
+    maximum = 0.
+    checked = 0
+    for states in product(("included", "omitted"), repeat=3):
+        counts = [0, 0, 0]
+        status = dict(zip(flags, states))
+        retained = [name for name in (TABIBNIA,) + OTHER
+                    if status.get(IDS[name]) != "omitted"]
+        n = len(retained) + 1
+        for r, choice in product(CORRELATIONS, SHARED):
+            g, v = zip(*(effect(inputs[name], r) for name in [choice] + retained))
+            for method, tau2 in estimates(g, v).items():
+                key = (r, choice, states, method)
+                row = saved.pop(key, None)
+                if row is None:
+                    raise ValueError(f"Missing source fit {key}")
+                if (row["studies"], row["contrasts"]) != (str(n), str(n)):
+                    raise ValueError(f"Study or contrast count differs in {key}")
+                values = mean_limits(g, v, tau2, critical[n-1])
+                maximum = max(maximum, verify_values(key, row, values, tolerance=1e-10))
+                count_intervals(counts, values)
+                checked += 1
+        omitted = ", ".join(s for s in flags if status[s] == "omitted") or "none"
+        print(f"  Omit {omitted} ({n} studies) - normal, HK, modified HK include zero: "
+              + ", ".join(map(str, counts)) + " of 36")
+    if saved or checked != 288:
+        raise ValueError("Expected precisely 288 source sensitivity fits")
+    print(f"PASS  {checked} source sensitivity fits, maximum error {maximum:.3g}")
+    print("The same data are reused. This checks arithmetic only.")
+
+
+def compare(folder, *, influence=False, sources=False):
     inputs = {}
     for row in read_rows(folder / "extracted_effect_sizes.csv",
                          ("study", "d", "n1", "n2", "design")):
@@ -301,6 +351,8 @@ def compare(folder, *, influence=False):
         raise ValueError("The fit grid differs from the 96 expected cases")
     if counts != {"included": [0, 0, 0], "omitted": [0, 20, 28]}:
         raise ValueError(f"The counts differ from the accompanying report: {counts}")
+    if sources:
+        check_sources(folder, inputs)
     if influence:
         check_influence(folder, inputs, complete)
     print(f"PASS  {verified} fits, {checked} numerical values, maximum error {maximum_error:.3g}")
@@ -319,8 +371,10 @@ if __name__ == "__main__":
                         help="directory containing the review CSV files")
     parser.add_argument("--influence", action="store_true",
                         help="also verify the 216 comparisons in study_influence_v1.csv")
+    parser.add_argument("--sources", action="store_true",
+                        help="verify all 288 source_sensitivity_v1.csv fits and extraction flags")
     args = parser.parse_args()
     try:
-        compare(args.folder, influence=args.influence)
+        compare(args.folder, influence=args.influence, sources=args.sources)
     except (OSError, ArithmeticError, ValueError, csv.Error) as exc:
         parser.exit(1, f"FAIL  {exc}\n")

@@ -187,15 +187,78 @@ class ScreeningTests(unittest.TestCase):
             self.hand.write_bytes(check.TEMPLATE.read_bytes())
             self.assertEqual(check.main(["validate", str(self.hand)]), 1)
 
-    def test_hand_log_requires_final_decisions_and_exact_subsets(self):
-        self.hand.write_text("record_id,title,decision\nid,example,unknown\n", encoding="utf-8")
-        self.assertIn("hand log", " ".join(check.validate_file(self.hand, self.schema)[2]))
-        canonical = {"total": 2, "subset_a": 1, "subset_b": 1}
-        counts = {"include": 2, "subset:a": 1, "subset:b": 1}
-        self.assertFalse(check.reconcile_with_prisma(counts, canonical, self.hand))
-        del counts["subset:b"]
-        self.assertTrue(check.reconcile_with_prisma(counts, canonical, self.hand))
-        self.assertFalse(check.reconcile_with_prisma({"include": 1}, canonical, self.log))
+    def human_rows(self):
+        common = {"decision_stage": "title_abstract", "screening_date": "2026-06-30", "screener_id": "reader-A"}
+        return [
+            dict(common, record_id="a", title="Transit times", pmid="101", doi="10.1234/Bus",
+                 decision="include", synthesis_subset="behavioral_self_report"),
+            dict(common, record_id="b", title="Transit fares", decision="exclude", exclusion_reason="off_topic"),
+        ]
+
+    def test_new_hand_log_has_no_historical_quota(self):
+        build.write_log(self.hand, self.human_rows(), ["# Fictional"])
+        output = io.StringIO()
+        with patch.object(check, "load_canonical_counts", side_effect=AssertionError), redirect_stdout(output):
+            self.assertEqual(check.main(["validate", str(self.hand)]), 0)
+        for result in ("Coverage not checked", "rows: 2, valid: 2", "stage:title_abstract: 2",
+                       "reason:off_topic: 1", "subset:behavioral_self_report: 1"):
+            self.assertIn(result, output.getvalue())
+        # The saved reconstruction still has independent historical guards.
+        historic = {"total": 2, "subset_a": 1}
+        self.assertFalse(check.reconcile_with_prisma({"include": 1}, historic, self.log))
+        self.assertTrue(check.reconcile_with_prisma({}, historic, self.log))
+        self.assertTrue(check.reconcile_with_prisma({"include": 2, "subset:a": 2}, historic, self.log))
+
+    def test_hand_log_requires_final_decisions_and_human_provenance(self):
+        first, second = self.human_rows()
+        for changes in ({"decision": "unknown", "synthesis_subset": ""}, {"synthesis_subset": ""},
+                        {"screener_id": " "}, {"screener_id": "derived_pubmed_2026"},
+                        {"screener_id": "manuscript_extract_2026"}, {"decision_stage": ""},
+                        {"screening_date": ""}, {"screening_date": "2026-02-29"}):
+            with self.subTest(changes=changes):
+                build.write_log(self.hand, [dict(first, **changes), second], ["# Fictional"])
+                rows, valid, errors, counts = check.validate_file(self.hand, self.schema)
+                self.assertTrue(errors)
+                self.assertEqual((rows, valid, counts["include"]), (2, 1, 0))
+        build.write_log(self.hand, [first, dict(second, exclusion_reason="")], ["# Fictional"])
+        self.assertTrue(check.validate_file(self.hand, self.schema)[2])
+
+    def test_candidate_coverage_checks_each_log_without_requiring_agreement(self):
+        self.corpus.write_text("record_id,title,pmid,doi\na,Transit times,101,10.1234/bus\nb,Transit fares,,\n",
+                               encoding="utf-8")
+        first, second = self.human_rows()
+        build.write_log(self.hand, [second, first], ["# Reader A"])
+        other = self.hand.with_name("other.csv")
+        declined = dict(first, decision="exclude", synthesis_subset="", exclusion_reason="off_topic")
+        build.write_log(other, [dict(row, screener_id="reader-B") for row in (declined, second)], ["# Reader B"])
+        args = ["validate", "--corpus", str(self.corpus), str(self.hand), str(other)]
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(check.main(args), 0)
+        self.assertEqual(output.getvalue().count("Coverage verified for 2 candidate IDs and titles"), 2)
+        build.write_log(other, [declined], ["# Missing a decision"])
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(check.main(args), 1)
+
+    def test_matching_totals_do_not_establish_coverage(self):
+        self.corpus.write_text("record_id,title,pmid,doi\na,Transit times,101,10.1234/bus\nb,Transit fares,,\n",
+                               encoding="utf-8")
+        candidates = check.load_candidates(self.corpus)
+        first, second = self.human_rows()
+        for changed, message in (({"record_id": "z"}, "absent"), ({"title": second["title"]}, "title differs"),
+                                 ({"doi": "10.1234/other"}, "doi differs"), ({"pmid": "102"}, "pmid differs"),
+                                 ({"record_id": "b"}, "duplicate record_id")):
+            with self.subTest(changed=changed):
+                build.write_log(self.hand, [dict(first, **changed), second], ["# Fictional"])
+                issues = check.validate_file(self.hand, self.schema, candidates=candidates)[2]
+                self.assertIn(message, " ".join(issues))
+        for text in ("record_id,title\na,First\na,Second\n", "record_id,title\n,No ID\n",
+                     "record_id,title\na,  \n", "record_id,title,decision\na,Title,include\n"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                self.corpus.write_text(text, encoding="utf-8")
+                check.load_candidates(self.corpus)
+        for reserved in (check.TEMPLATE, build.OUT_CSV):
+            self.assertTrue(check.validate_file(reserved, self.schema, candidates=candidates)[2])
 
 
 if __name__ == "__main__":

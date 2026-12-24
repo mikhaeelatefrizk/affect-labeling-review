@@ -1,6 +1,7 @@
-# Search strategy (PRISMA-S compliant)
+# Search strategy and limits of the historical record
 
-> Restructured from the canonical record at [`prereg/PROSPERO_preregistration.md`](../../prereg/PROSPERO_preregistration.md), Section 7. No values changed.
+> The shared Boolean query and anchor papers follow [the written protocol](../../prereg/PROSPERO_preregistration.md) §7.
+> The [historical flow](../../prisma/prisma_counts.csv) supplies aggregate counts. Exact per-source queries, dates and yields cannot be recovered from the available exports.
 
 ## Information sources
 
@@ -19,13 +20,15 @@
 |   | Other sources (citation tracking) | Reference chaining | n/a | n/a | **47** |
 |   | **Grand total** | | | | **1,889** |
 
-**Note on per-database hits.** The original search log preserved only the combined 1,842 figure across the five primary databases (PubMed + PsycINFO + Web of Science + Scopus + Cochrane Central); the em-dashes above mark per-database fields that the canonical record does not break out individually. To compute per-database counts, re-run the queries below at each interface; expect drift since the original search because the databases continue to grow.
+The 1,842 count covers the five primary databases in rows 1–5. The other 47 records
+are attributed to citation tracking. Separate yields for sources 6–9 are unavailable.
+A dash means the value was not preserved. A new search measures current retrieval and
+cannot recover the original counts by database.
 
 ## Search dates
 
-> "From inception through the date of the final search; re-run within 14 days of manuscript submission."
-
-— [Written protocol](../../prereg/PROSPERO_preregistration.md) §7
+The written protocol specified a search from inception and a repeat search within
+14 days of submission. The saved records do not confirm whether the repeat took place.
 
 The historical search window is Q1–Q2 2026. The manuscript gives 30 June as the end of that window. The original log does not preserve the exact final search date. The protocol used the PROSPERO template and was never submitted to the registry.
 
@@ -62,7 +65,11 @@ These chains contributed the **47 records** marked "other sources" in the PRISMA
 
 ## Programmatic re-derivation (PubMed)
 
-`scripts/build_derived_corpus.py` re-runs an equivalent PubMed query via the NCBI E-utilities API and emits `data/screening/derived_corpus.csv`. The script's query is documented in its module docstring; differences from the canonical query (database-specific syntax, e.g., MeSH expansion) are noted explicitly.
+The [saved PubMed snapshot](../screening/derived_corpus.csv) records its query in the
+header. The [refresh script](../../scripts/build_derived_corpus.py) defines the query in
+`PUBMED_QUERY`. It requires `NCBI_EMAIL` and writes a new retrieval to `work/`.
+The [refresh instructions](README.md#re-running-a-database-search) distinguish full and
+capped files. Offline checks use the original saved snapshot.
 
 ## License
 

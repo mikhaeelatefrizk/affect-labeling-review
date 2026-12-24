@@ -10,7 +10,12 @@ Run `python scripts/reproduce.py verify` before rebuilding anything. Check the l
 
 ## A screening row fails validation
 
-The reconstructed rows must match the snapshot and the curated identifiers. A manual log must contain completed decisions. Keep the provided template as an example and pass a separate file path to validate a complete hand-coded log. A new search may require its own reference counts.
+The reconstruction must match the saved snapshot and curated identifiers. For a human log,
+replace the example row and reviewer code. Check each [required field](../scripts/README.md#check-a-new-screening-pass)
+and use a separate filename. If the validator reports “Coverage not checked”, add
+`--corpus candidates.csv` with the file you screened. Check missing or repeated IDs,
+changed titles and conflicting PMIDs or DOIs against that file. Preserve your decisions
+even when the number of inclusions differs from the historical report.
 
 ## Optional PubMed retrieval fails
 

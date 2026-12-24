@@ -6,9 +6,9 @@ The written search strategy and its execution record.
 
 > **No year filter was applied at the database level.**
 >
-> Per PROSPERO §7: *"From inception through the date of the final search; re-run within 14 days of manuscript submission."* The final search window was **Q1–Q2 2026**. No date or language restrictions were applied at any database. Language exclusions were made later, at the eligibility stage.
+> The [written protocol](../../prereg/PROSPERO_preregistration.md) §7 specified a search from inception and a repeat search within 14 days of manuscript submission. The reported window was **Q1–Q2 2026**. The record does not establish an exact final date or confirm a repeat search. Language exclusions were made at eligibility.
 >
-> **If you are re-running the searches** to reproduce or extend this work, apply **no year filter** — or, if your database interface requires an upper bound, cap at **30 June 2026** to match the original search window. Records published after that date are out-of-scope for matching against the published inclusion labels.
+> For a new search, apply **no year filter** to follow the written strategy. If the interface requires an upper bound, record your choice. **30 June 2026** marks the end of the reported window. A publication cutoff cannot reconstruct which records were indexed when the search ran.
 >
 > Database coverage windows (each one is "from-inception through Q1–Q2 2026"):
 >
@@ -28,31 +28,37 @@ The written search strategy and its execution record.
 
 | File | Description |
 |------|-------------|
-| `search_strategy.md` | PRISMA-S compliant human-readable report: every database, interface, query string, and (where preserved) date and hit count. |
-| `search_strategy.csv` | Structured machine-readable form of the same information. |
+| [Search strategy](search_strategy.md) | Sources, shared Boolean query, reported time window and aggregate counts. |
+| [Source inventory](search_strategy.csv) | Database, interface, coverage, date field, hits and notes. The CSV contains no query strings. |
 | `PRISMA-S_checklist.md` | 16-item PRISMA-S checklist (reporting standard for SLR search strategies). |
 
 ## Source of truth
 
-The canonical query string is in [`prereg/PROSPERO_preregistration.md`](../../prereg/PROSPERO_preregistration.md), Section 7. The files here are restructured copies for tooling — values match the preregistration exactly.
+Section 7 of the written protocol gives the Boolean query. The protocol follows the PROSPERO template and was never submitted for registration.
 
 ## What is *not* here
 
 The original raw search exports (the .ris / .ciw / .csv files exported from each database at search time) were not retained. The aggregate count of 1,842 records identified through database searching is in `prisma/prisma_counts.csv` and is reported as the canonical figure in the manuscript.
 
-For ML researchers who want a downloadable corpus of candidate papers, the closest reproducible artifact is `data/screening/derived_corpus.csv`, which is regenerated on demand by re-running the canonical PubMed query via the PubMed E-utilities API. See [`data/screening/README.md`](../screening/README.md).
+The [saved PubMed snapshot](../screening/derived_corpus.csv) is a separate retrieval from
+10 May 2026. Its header reports 3,901 hits and 3,892 saved records. The difference of nine
+is unexplained. See the [screening guide](../screening/README.md) before reusing these records.
 
 ## Re-running a database search
 
-The `search_strategy.csv` file lists the exact query for each database. To re-run a search:
+For a new search, preserve the exact query, interface, run date, filters and hit count for each source.
 
 1. Open the database's interface.
-2. Paste the canonical Boolean query verbatim (it's reproduced in `search_strategy.md` §"Search query").
-3. **Apply no year filter** (see above). If forced to set an upper bound, use `2026/06/30`.
+2. Start with the [shared Boolean query](search_strategy.md#search-query-canonical). Record any changes needed for the interface.
+3. **Apply no year filter** where supported.
 4. Apply no language filter at this stage; language exclusion happens at eligibility.
 5. Export results in the database's standard format.
 
-Hit counts will differ from the canonical 1,842 because the databases have grown since the original search. The drift is informational, not error.
+For an optional live PubMed retrieval, set `NCBI_EMAIL` and run
+`python scripts/build_derived_corpus.py` from the repository root. Successful full refreshes
+write `work/derived_corpus.csv`. Capped samples write `work/derived_corpus.sample.csv`.
+Neither replaces the checked-in snapshot. A later single-database count cannot establish
+the missing source breakdown of the original five-database total.
 
 ## License
 

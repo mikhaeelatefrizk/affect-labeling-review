@@ -2,15 +2,18 @@
 
 Usage:
     python scripts/validate_screening_log.py
-    python scripts/validate_screening_log.py path/to/completed_hand_log.csv
+    python scripts/validate_screening_log.py decisions.csv
+    python scripts/validate_screening_log.py --corpus candidates.csv decisions.csv
 
 The default targets are the example template and the PubMed reconstruction.
-Each derived row must reproduce the offline corpus-to-includes join. Only
-completed hand logs are checked for exact PRISMA inclusion and subset totals.
+Each derived row must reproduce the offline corpus-to-includes join. New
+human decisions have their own denominator. A row check alone cannot prove
+coverage, and historical totals mix papers and contrasts.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -60,14 +63,51 @@ def validate_row(row: builder.Row, validator: Draft202012Validator, lineno: int)
     return errors
 
 
-def validate_file(path: Path, schema: dict) -> tuple[int, int, list[str], Counter]:
+def load_candidates(path: Path) -> dict[str, builder.Row]:
+    """A candidate list identifies the records to screen, without decisions."""
+    rows, _ = builder.read_table(path, ("record_id", "title"), builder.CORPUS_FIELDS)
+    for line, row in rows:
+        if not row["record_id"] or not row["title"].strip():
+            raise ValueError(f"{path}:{line}: missing candidate record_id or title")
+    return {row["record_id"]: row for _, row in rows}
+
+
+def hand_issues(row: builder.Row, line: int, expected: dict[str, builder.Row] | None) -> list[str]:
+    issues = []
+    if row["decision"] not in {"include", "exclude"}:
+        issues.append(f"line {line}: hand log requires a final include or exclude decision")
+    for field in ("decision_stage", "screening_date", "screener_id"):
+        if not row.get(field, "").strip():
+            issues.append(f"line {line}: hand log requires {field}")
+    reviewer = row.get("screener_id", "").strip().casefold()
+    if reviewer in {"derived_pubmed_2026", "manuscript_extract_2026"}:
+        issues.append(f"line {line}: replace the derived or example screener_id with a reviewer code")
+
+    if expected is not None:
+        ref = expected.pop(row["record_id"], None)
+        if ref is None:
+            issues.append(f"line {line}: record_id absent from the candidate list")
+        else:
+            if row["title"] != ref["title"]:
+                issues.append(f"line {line}: title differs from the candidate list")
+            for key in ("pmid", "doi"):
+                if row.get(key) and ref.get(key) and row[key].lower() != ref[key].lower():
+                    issues.append(f"line {line}: {key} differs from the candidate list")
+    return issues
+
+
+def validate_file(
+    path: Path, schema: dict, *, candidates: dict[str, builder.Row] | None = None
+) -> tuple[int, int, list[str], Counter]:
     """Check structure, fields, identity and the decision attached to each record."""
     errors = []
     counts = Counter()
     valid = 0
     derived = path.name == builder.OUT_CSV.name
     template = path.resolve() == TEMPLATE
-    expected = {}
+    expected = candidates.copy() if candidates is not None else None
+    if candidates is not None and (derived or template):
+        return 0, 0, ["--corpus requires a separate human decision log"], counts
     try:
         if derived:
             records, _ = builder.read_table(path, builder.LOG_FIELDS)
@@ -98,18 +138,19 @@ def validate_file(path: Path, schema: dict) -> tuple[int, int, list[str], Counte
                         f"in {', '.join(changed)}"
                     )
         elif not template:
-            if row["decision"] not in {"include", "exclude"}:
-                issues.append(f"line {line}: hand log requires a final include or exclude decision")
-            if row.get("screener_id") == "derived_pubmed_2026":
-                issues.append(f"line {line}: derived records do not belong in a hand log")
+            issues.extend(hand_issues(row, line, expected))
 
         if issues:
             errors.extend(issues)
-        else:
-            valid += 1
+            continue
+        valid += 1
         counts[row["decision"]] += 1
         if row["decision"] == "include" and row.get("synthesis_subset"):
             counts[f"subset:{row['synthesis_subset']}"] += 1
+        if not derived and not template:
+            counts[f"stage:{row['decision_stage']}"] += 1
+            if row["decision"] == "exclude":
+                counts[f"reason:{row['exclusion_reason']}"] += 1
 
     if expected:
         errors.append(f"{len(expected)} missing corpus records, beginning with {next(iter(expected))}")
@@ -119,12 +160,11 @@ def validate_file(path: Path, schema: dict) -> tuple[int, int, list[str], Counte
 def reconcile_with_prisma(
     counts: dict[str, int], canonical: dict[str, int], path: Path
 ) -> list[str]:
-    """A reconstruction covers only part of the identifiable positive set."""
-    if path.resolve() == TEMPLATE:
+    """Keep the historical upper-bound check specific to the reconstruction."""
+    if path.name != builder.OUT_CSV.name:
         return []
-    derived = path.name == builder.OUT_CSV.name
     errors = []
-    if derived and counts.get("include", 0) == 0:
+    if counts.get("include", 0) == 0:
         errors.append("The reconstruction matched no included papers")
 
     for key, limit in canonical.items():
@@ -135,32 +175,52 @@ def reconcile_with_prisma(
         else:
             continue
         actual = counts.get(metric, 0)
-        if actual > limit or (not derived and actual != limit):
+        if actual > limit:
             errors.append(f"{metric} count is {actual}, PRISMA reports {limit}")
     return errors
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--corpus", type=Path, help="Require exact coverage of this candidate CSV by each human log")
+    parser.add_argument("logs", nargs="*", type=Path, help="One CSV per human screening pass")
+    args = parser.parse_args(argv[1:])
+    targets = [path.resolve() for path in args.logs] or DEFAULT_TARGETS
     try:
         schema = load_schema()
-        canonical = load_canonical_counts()
-        subsets = schema["properties"]["synthesis_subset"]["enum"]
-        keys = {f"subset_{name}" for name in subsets if name}
-        if {k for k in canonical if k.startswith("subset_")} != keys:
-            raise ValueError("PRISMA subsets differ from the screening schema")
-        if sum(canonical[k] for k in keys) != canonical.get("total"):
-            raise ValueError("PRISMA subset counts do not sum to the inclusion total")
+        if args.corpus and not args.logs:
+            raise ValueError("--corpus requires at least one human decision log")
+        candidates = load_candidates(args.corpus) if args.corpus else None
+        canonical = {}
+        if any(path.name == builder.OUT_CSV.name for path in targets):
+            canonical = load_canonical_counts()
+            subsets = schema["properties"]["synthesis_subset"]["enum"]
+            keys = {f"subset_{name}" for name in subsets if name}
+            if {k for k in canonical if k.startswith("subset_")} != keys:
+                raise ValueError("PRISMA subsets differ from the screening schema")
+            if sum(canonical[k] for k in keys) != canonical.get("total"):
+                raise ValueError("PRISMA subset counts do not sum to the inclusion total")
     except (OSError, ValueError, KeyError, SchemaError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
-    targets = [Path(arg).resolve() for arg in argv[1:]] or DEFAULT_TARGETS
     total_errors = 0
     for target in targets:
         print(f"\n=== {target.name} ===")
-        rows, valid, errors, counts = validate_file(target, schema)
-        if rows:
+        rows, valid, errors, counts = validate_file(target, schema, candidates=candidates)
+        if target.name == builder.OUT_CSV.name:
+            print("PubMed reconstruction. Unmatched records remain unknown.")
             errors.extend(reconcile_with_prisma(counts, canonical, target))
+        elif target == TEMPLATE:
+            print("Example only.")
+        else:
+            print("Human screening. Historical PRISMA totals mix papers and contrasts and are not targets.")
+            if candidates is None:
+                print("Coverage not checked. Use --corpus with a candidate CSV to verify coverage.")
+            elif not errors:
+                print(f"Coverage verified for {len(candidates)} candidate IDs and titles in the supplied CSV.")
+            else:
+                print("Candidate coverage not verified.")
         print(f"rows: {rows}, valid: {valid}")
         for key, count in sorted(counts.items()):
             print(f"  {key}: {count}")
