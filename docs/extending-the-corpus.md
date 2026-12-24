@@ -73,6 +73,30 @@ or explanation for `other`. These flags can overlap with a shared DOI warning.
 - **Exit 2** means invalid input or a file error. Check the header, final decisions,
   dates, distinct reviewer codes, repeated IDs or PMIDs and the destination filename.
 
+### Read the report offline
+
+Save [screening-reader.html](../scripts/screening-reader.html) to your computer. On
+GitHub, use **Download raw file**. Open the saved file in a current browser. You
+can disconnect from the internet. Select **العربية** to switch to Arabic.
+The examples use fictional records and have no bearing on the archived study.
+
+1. Start with **Missing decisions**. Only six of eight records enter the table.
+   Filter by **Missing from B** and then **Different stage in B** to see why.
+2. Choose **All records paired**. Even with both decisions available for every
+   record, the readers agree on five of eight. Inspect differences in groups
+   and reasons separately from opposite decisions.
+3. Choose **Open a local report** and select the `comparison.json` created above.
+   The reader accepts `screening-comparison-v1` JSON, up to 8 MiB and 50,000
+   flagged records. Larger reports remain available to inspect as JSON.
+4. Search by record ID, filter by issue and check both votes against the source
+   logs. The display shows up to 25 matching records per page. Printing captures
+   the current page and filter. Switch to a fictional example to clear the report.
+
+The reader checks counts, table entries and flags for consistency. Input fingerprints
+come from the report. Compare them with checksums of the original CSV files if you
+need to establish which files were used. The page cannot authenticate a report or
+establish independent review. Its script uses no network or browser storage.
+
 Keep the originals and report private. Check each flagged ID against the source,
 then record any agreed decision, rationale and date in a separate file. The tool
 cannot verify reviewer independence, recover historical decisions or settle disagreements.

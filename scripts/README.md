@@ -21,6 +21,14 @@ The derived `screening_date` records the snapshot date. It does not identify whe
 with [compare_screening.py](compare_screening.py) when you need the counts for
 each pair of decisions and a list of records to revisit. The comparison uses
 the same candidate records and a single stage. It never resolves a disagreement.
+The [offline report reader](screening-reader.html) includes English and Arabic
+examples. See [how to read the report](../docs/extending-the-corpus.md#read-the-report-offline).
+
+The reader has no runtime dependencies beyond a modern browser. For development,
+the reader tests use Node for the JSON checks. With Python Playwright and its
+browsers available, run `python -B scripts/check_screening_reader.py --engine all` from the
+repository root for the additional browser checks. Editing the embedded script
+requires updating its SHA-256 digest in the page policy.
 
 Keep one CSV per reviewer. Copy the [template](../data/screening/screening_log.template.csv) header
 and replace the example. Use a new filename. The name `derived_screening_log.csv` is reserved
