@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gdLgB/C+HErveneuLVVSEulHws4Gf4JcGUAkuzerfEs='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Screening review · مراجعة قرارات الفرز</title>
+<style>
+:root{color-scheme:light dark;--paper:#f7f5ef;--ink:#20212a;--note:#51545c;--line:#ccc9c0;--accent:#794d20;--wash:#eeeae0;--mark:#146153}
+@media(prefers-color-scheme:dark){:root{--paper:#1d1d21;--ink:#f8f4ec;--note:#c1bfb8;--line:#57565c;--accent:#e9ba82;--wash:#29292e;--mark:#8dd7c0}}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);margin:auto;max-width:1080px;font:17px/1.58 system-ui,sans-serif;padding:0 clamp(16px,5vw,60px) 3rem;overflow-wrap:anywhere}
+header,.row,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem}
+header,.row{justify-content:space-between}header{padding:1rem 0;border-block-end:1px solid var(--line)}
+h1,h2,header strong,.count{font-family:Georgia,'Times New Roman',serif;font-weight:500;line-height:1.18}
+header strong{font-size:1.45rem}h1{font-size:clamp(2rem,6vw,3.6rem);margin:.6rem 0}h2{font-size:1.75rem;margin:1.2rem 0 .8rem}
+:lang(ar){line-height:1.65}p{max-width:72ch;margin:.6em 0 1em}.quiet,small{color:var(--note)}small{display:block;font-size:.92rem}#kind{color:var(--accent);font-weight:600;margin:1.65rem 0 .25rem}
+button,input,select,.picker{font:inherit;border:1px solid var(--line);border-radius:3px;color:var(--ink);background:var(--paper);padding:.52rem .9rem;min-height:46px;max-width:100%;min-width:0;cursor:pointer}
+button[aria-pressed=true],.picker{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;padding:0;min-height:1px}
+:focus-visible,.picker:focus-within{outline:3px solid var(--mark);outline-offset:3px}
+button:disabled{opacity:.52;cursor:default}button:hover:not(:disabled),.picker:hover{text-decoration:underline}
+#alert:not(:empty){padding:1rem;border-inline-start:4px solid var(--accent);background:var(--wash)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));margin:1.5rem 0 1rem;border-block:1px solid var(--line);gap:.2rem}
+.grid>div{padding:1.2rem .4rem}.count{font-size:2.2rem;display:block;color:var(--mark);font-variant-numeric:tabular-nums}
+.matrix{width:100%;border-collapse:collapse;text-align:start;font-variant-numeric:tabular-nums;table-layout:fixed}
+td,th{padding:.45rem;border-bottom:1px solid var(--line);text-align:start}th{font-size:.96rem;font-weight:550}td{font-size:1.15rem}
+.list{list-style:none;margin:1rem 0;padding:0}.item{border-block-start:1px solid var(--line);padding:1rem 0;break-inside:avoid}
+.item bdi{color:var(--accent);font-weight:650}.item div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:.6rem}
+.item section{padding:.6rem .85rem;background:var(--wash)}.item p{margin:.3rem 0 .8rem}
+details,footer{margin-top:1.6rem;border-top:1px solid var(--line);padding:1rem 0}summary{cursor:pointer}code{font-size:.9rem}
+@media print{body{--ink:black;--note:#333;--line:#888;--paper:white;--wash:#eee;--mark:#111;--accent:#111;font-size:11pt;padding:0}
+button,.actions,details,.quiet,header,footer{display:none!important}h1{font-size:22pt}.grid{grid-template-columns:repeat(3,1fr)}.item{padding:.45rem 0}}
+</style></head><body>
+<header><strong>Mikhaeel Wahba<span style="color:var(--accent)">.</span></strong><button id="lang" type="button" lang="ar">العربية</button></header>
+<main><p id="kind"></p><h1 id="title"></h1><p id="intro" class="quiet"></p>
+<div class="actions"><button id="partial"></button><button id="paired"></button><label class="picker"><span id="open"></span><input id="file" type="file" accept=".json,application/json"></label></div>
+<p id="privacy" class="quiet"></p><div id="alert" role="alert"></div>
+<div id="screen" hidden>
+<div class="grid" id="scores"></div><p id="diagnostic"></p>
+<table class="matrix" id="matrix"></table>
+<h2 id="reviewTitle"></h2>
+<div class="actions"><label for="filter" id="filterLabel"></label><select id="filter"></select><input type="search" id="query" dir="auto" maxlength="150" autocomplete="off" spellcheck="false"></div>
+<p id="shown" role="status"></p><ol class="list" id="records"></ol>
+<div class="actions"><button id="prev"></button><button id="next"></button></div>
+<details><summary id="provenance"></summary><div id="hashes"></div></details>
+</div></main><footer id="foot"></footer>
+<noscript>Enable JavaScript to view a local report. يلزم تشغيل جافاسكريبت لعرض التقرير المحلي.</noscript>
+<script>'use strict';
+const samples={"partial": {"format": "screening-comparison-v1", "stage": "title_abstract", "sha256": {"corpus": "1abc8143867e326be16e40b69ce6b5176650f7cfafeb8ccc515a9d76a2d0d967", "a": "6515b9d383fe8b20e8fac89ce59056feb7db552587541092a321c48d28ce9372", "b": "80ee4daaba4a2a10bed1e5fc2896f2cf5895cd69e5d5d96b2bf3c5864e767f02"}, "coverage": {"candidates": 8, "rows_a": 8, "rows_b": 7, "comparable": 6, "not_comparable": 2, "outside_corpus": 0}, "complete_coverage": false, "decisions_a_by_b": {"include": {"include": 2, "exclude": 1}, "exclude": {"include": 1, "exclude": 2}}, "same_decision": 4, "flag_counts": {"different_decisions": 2, "different_reasons": 1, "different_subsets": 1, "missing_b": 1, "wrong_stage_b": 1}, "review": [{"record_id": "T02", "comparable": true, "flags": ["different_subsets"], "a": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}, "b": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "prior_meta_analyses"}}, {"record_id": "T04", "comparable": true, "flags": ["different_reasons"], "a": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "off_topic"}, "b": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "wrong_design"}}, {"record_id": "T05", "comparable": true, "flags": ["different_decisions"], "a": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}, "b": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "off_topic"}}, {"record_id": "T06", "comparable": true, "flags": ["different_decisions"], "a": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "off_topic"}, "b": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}}, {"record_id": "T07", "comparable": false, "flags": ["missing_b"], "a": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}, "b": null}, {"record_id": "T08", "comparable": false, "flags": ["wrong_stage_b"], "a": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}, "b": {"decision_stage": "full_text", "decision": "exclude", "exclusion_reason": "off_topic"}}], "scope": "Record-level counts only. Different codes cannot establish independent review. A shared DOI is a warning. Flags can overlap. No decisions were resolved."}, "paired": {"format": "screening-comparison-v1", "stage": "title_abstract", "sha256": {"corpus": "1abc8143867e326be16e40b69ce6b5176650f7cfafeb8ccc515a9d76a2d0d967", "a": "6515b9d383fe8b20e8fac89ce59056feb7db552587541092a321c48d28ce9372", "b": "d3ee10062db5f00ee2070c8b9c659950078e338885fe0de8f0c692a159be3d80"}, "coverage": {"candidates": 8, "rows_a": 8, "rows_b": 8, "comparable": 8, "not_comparable": 0, "outside_corpus": 0}, "complete_coverage": true, "decisions_a_by_b": {"include": {"include": 3, "exclude": 2}, "exclude": {"include": 1, "exclude": 2}}, "same_decision": 5, "flag_counts": {"different_decisions": 3, "different_reasons": 1, "different_subsets": 1}, "review": [{"record_id": "T02", "comparable": true, "flags": ["different_subsets"], "a": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}, "b": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "prior_meta_analyses"}}, {"record_id": "T04", "comparable": true, "flags": ["different_reasons"], "a": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "off_topic"}, "b": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "wrong_design"}}, {"record_id": "T05", "comparable": true, "flags": ["different_decisions"], "a": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}, "b": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "off_topic"}}, {"record_id": "T06", "comparable": true, "flags": ["different_decisions"], "a": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "off_topic"}, "b": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}}, {"record_id": "T08", "comparable": true, "flags": ["different_decisions"], "a": {"decision_stage": "title_abstract", "decision": "include", "synthesis_subset": "behavioral_self_report"}, "b": {"decision_stage": "title_abstract", "decision": "exclude", "exclusion_reason": "off_topic"}}], "scope": "Record-level counts only. Different codes cannot establish independent review. A shared DOI is a warning. Flags can overlap. No decisions were resolved."}}, vocab={"stages": ["combined", "full_text", "title_abstract"], "subsets": ["behavioral_self_report", "clinical_patient_populations", "neuroimaging_neurostim", "prior_meta_analyses", "psychophysiology_meta_analysis"], "reasons": ["duplicate_sample", "insufficient_data_for_extraction", "no_al_manipulation", "no_phys_neural_outcome", "non_english", "off_topic", "other", "review_without_primary_data", "wrong_design", "wrong_population"]};
+const $=id=>document.getElementById(id), ok=x=>{if(!x)throw Error('invalid')},
+ obj=x=>x&&typeof x==='object'&&!Array.isArray(x), num=x=>Number.isSafeInteger(x)&&x>=0&&x<=100000000,
+ keys=(x,f)=>ok(obj(x)&&Object.keys(x).sort().join('|')===f.split(' ').sort().join('|')&&Object.keys(x).every(k=>f.split(' ').includes(k)));
+const labels={
+ title_abstract:['Title and abstract','العنوان والملخص'],full_text:['Full text','النص الكامل'],combined:['Combined','فرز مشترك'],
+ include:['Include','إدراج'],exclude:['Exclude','استبعاد'],
+ different_decisions:['Opposite decisions','قراران مختلفان'],different_reasons:['Different exclusion reasons','اختلاف سبب الاستبعاد'],
+ different_other_notes:['Different notes for “other”','اختلاف توضيح السبب الآخر'],different_subsets:['Different synthesis groups','اختلاف مجموعة التحليل'],
+ outside_corpus:['Outside the candidate list','خارج قائمة السجلات'],shared_doi:['Shared DOI','معرّف DOI مشترك'],reassigned_pmid:['Reassigned PMID','معرّف PMID لسجل آخر'],
+ missing_a:['Missing from A','غائب عن سجل A'],missing_b:['Missing from B','غائب عن سجل B'],wrong_stage_a:['Different stage in A','مرحلة مختلفة في A'],wrong_stage_b:['Different stage in B','مرحلة مختلفة في B']
+};
+for(const [k,en,ar] of [['title','title','العنوان'],['year','year','السنة'],['pmid','PMID','PMID'],['doi','DOI','DOI'],['authors','authors','المؤلفين'],['journal','journal','الدورية'],['abstract','abstract','الملخص']])labels['conflicting_'+k]=['Conflicting '+en,'اختلاف '+ar];
+const decisions=['include','exclude'],differences=['different_decisions','different_reasons','different_subsets','different_other_notes'];
+function check(d){
+ keys(d,'format stage sha256 coverage complete_coverage decisions_a_by_b same_decision flag_counts review scope');
+ ok(d.format==='screening-comparison-v1'&&vocab.stages.includes(d.stage)&&d.scope===samples.partial.scope);
+ keys(d.sha256,'a b corpus');ok(Object.values(d.sha256).every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s)));
+ ok(new Set(Object.values(d.sha256)).size===3);
+ const c=d.coverage,m=d.decisions_a_by_b;
+ keys(c,'candidates rows_a rows_b comparable not_comparable outside_corpus');
+ ok(Object.values(c).every(num)&&c.candidates>0&&c.rows_a>0&&c.rows_b>0&&c.comparable+c.not_comparable===c.candidates);
+ ok(d.complete_coverage===(!c.not_comparable&&!c.outside_corpus));
+ keys(m,'include exclude');let left={};
+ for(const a of decisions){keys(m[a],'include exclude');for(const b of decisions){ok(num(m[a][b]));left[a+b]=m[a][b]}}
+ ok(Object.values(left).reduce((a,b)=>a+b)===c.comparable&&d.same_decision===m.include.include+m.exclude.exclude);
+ ok(Array.isArray(d.review)&&d.review.length<=50000&&obj(d.flag_counts));
+ const ids=new Set(),tally=Object.create(null);
+ let countA=c.candidates,countB=countA,unpaired=0,extras=0;
+ for(const r of d.review){
+  keys(r,'record_id comparable flags a b');
+  ok(typeof r.record_id==='string'&&/^[A-Za-z0-9_:-]+$/.test(r.record_id)&&!ids.has(r.record_id));ids.add(r.record_id);
+  ok(Array.isArray(r.flags)&&r.flags.length&&new Set(r.flags).size===r.flags.length);
+  for(const f of r.flags){ok(typeof f==='string'&&Object.hasOwn(labels,f)&&!decisions.includes(f)&&!vocab.stages.includes(f));tally[f]=(tally[f]||0)+1}
+  const has=f=>r.flags.includes(f),extra=has('outside_corpus');
+  if(extra){extras++;ok((r.a||r.b)&&r.flags.every(f=>f==='outside_corpus'||f==='shared_doi'))}
+  for(const field of ['a','b']){
+    const v=r[field];
+    if(v!==null){
+      ok(obj(v)&&vocab.stages.includes(v.decision_stage)&&decisions.includes(v.decision));
+      const inc=v.decision==='include',key=inc?'synthesis_subset':'exclusion_reason';
+      keys(v,'decision decision_stage '+key);ok((inc?vocab.subsets:vocab.reasons).includes(v[key]))
+    }
+    if(!extra)ok(has('missing_'+field)===(v===null)&&has('wrong_stage_'+field)===(v!==null&&v.decision_stage!==d.stage));
+    const delta=(extra?0:-1)+(v?1:0);if(field==='a')countA+=delta;else countB+=delta;
+  }
+  if(!r.a&&!r.b)ok(!r.flags.some(f=>f.startsWith('conflicting_')));
+  const pair=r.flags.every(f=>differences.includes(f)||f==='shared_doi');
+  ok(r.comparable===pair);
+  if(pair){
+   const a=r.a,b=r.b;ok(--left[a.decision+b.decision]>=0);
+   ok(has('different_decisions')===(a.decision!==b.decision));
+   ok(has('different_subsets')===(a.decision==='include'&&b.decision==='include'&&a.synthesis_subset!==b.synthesis_subset));
+   ok(has('different_reasons')===(a.decision==='exclude'&&b.decision==='exclude'&&a.exclusion_reason!==b.exclusion_reason));
+   if(has('different_other_notes'))ok(a.exclusion_reason==='other'&&b.exclusion_reason==='other')
+  }else{ok(!r.flags.some(f=>differences.includes(f)));if(!extra)unpaired++}
+ }
+ ok(tally.shared_doi!==1&&(tally.reassigned_pmid!==1||extras>0));
+ ok(left.includeexclude===0&&left.excludeinclude===0&&countA===c.rows_a&&countB===c.rows_b&&extras===c.outside_corpus&&unpaired===c.not_comparable);
+ ok(Object.keys(d.flag_counts).length===Object.keys(tally).length&&Object.keys(tally).every(f=>d.flag_counts[f]===tally[f]));
+ return d;
+}
+let ar=false,source='partial',data=check(samples.partial),page=0,seq=0;
+const t=(en,arabic)=>ar?arabic:en,tx=(id,s)=>$(id).textContent=s,label=f=>labels[f][+ar],node=(tag,s)=>{const e=document.createElement(tag);if(s!=null)e.textContent=s;return e};
+function render(){
+ const filter=$('filter').value;
+ document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
+ tx('lang',t('العربية','English'));$('lang').lang=ar?'en':'ar';
+ tx('title',t('Compare screening decisions','مقارنة قرارات الفرز'));
+ tx('intro',t('Check that both readers assessed the same records at the same stage. Then compare votes, groups and reasons separately.','تأكد أولًا من أن المراجعين فرزا السجلات نفسها في المرحلة نفسها. ثم قارن القرارات والمجموعات وأسباب الاستبعاد كلًا على حدة.'));
+ tx('partial',t('Missing decisions','قرارات ناقصة'));tx('paired',t('All records paired','كل السجلات متقابلة'));
+ tx('open',t('Open a local report','فتح تقرير محلي'));
+ tx('privacy',t('Choose the JSON report from compare_screening.py. Up to 8 MiB and 50,000 flagged records. Nothing is uploaded or saved by this page. Switch to an example to clear the report.','اختر تقرير JSON الناتج عن compare_screening.py. الحد ٨ ميبيبايت و٥٠ ألف سجل معلّم. لا ترفع الصفحة ملفاتك ولا تحفظها. اختر مثالًا لمسح التقرير.'));
+ tx('kind',source==='file'?t('Local report · private','تقرير محلي · خاص'):source?t('Fictional practice · eight records','تدريب خيالي · ثمانية سجلات'):t('Choose a report','اختر تقريرًا'));
+ for(const choice of ['partial','paired'])$(choice).setAttribute('aria-pressed',String(choice===source));
+ tx('foot',t('The reader checks the report structure and counts. It cannot verify the original files, establish reviewer independence or decide disagreements. Multiple flags may refer to one record. Keep reports and printouts private.','يتحقق العارض من بنية التقرير والأعداد. لا يمكنه التحقق من الملفات الأصلية أو إثبات استقلال المراجعين أو حسم الخلاف. قد يجمع سجل واحد أكثر من ملاحظة. حافظ على خصوصية التقارير والنسخ المطبوعة.'));
+ tx('alert',source===''?t('Cannot display this file. Choose an unchanged screening-comparison-v1 report within the limits above.','تعذر عرض الملف. اختر تقرير screening-comparison-v1 الأصلي ضمن الحدود المذكورة.'):'');
+ $('screen').hidden=!data;
+ if(!data){for(const id of ['scores','hashes','records','matrix','filter','shown','diagnostic'])$(id).replaceChildren();return}
+ const d=data,c=d.coverage;
+ const ratio=(n,total)=>total?t(n+' of '+total,n+' من '+total):'—';
+ $('scores').replaceChildren(...[[ratio(c.comparable,c.candidates),t('Comparable records','سجلات قابلة للمقارنة')],[ratio(d.same_decision,c.comparable),t('Same vote among pairs','قرارات متطابقة بين الأزواج')],[d.review.length,t('Records to check','سجلات تحتاج مراجعة')]].map(([n,s])=>{const div=node('div'),v=node('span',n);v.className='count';div.append(v,node('span',s));return div}));
+ tx('diagnostic',label(d.stage)+' · '+t('Unpaired candidates ','سجلات غير متقابلة ')+c.not_comparable+t(' · Outside the list ',' · خارج القائمة ')+c.outside_corpus+'. '+(!c.comparable?t('No paired decisions to compare.','لا توجد قرارات متقابلة للمقارنة.'):d.complete_coverage?t('Every candidate is paired. Check remaining differences below.','لكل سجل قراران. راجع أي اختلافات أدناه.'):t('Only comparable records enter this table.','يشمل الجدول السجلات القابلة للمقارنة فقط.')));
+ const m=$('matrix');m.replaceChildren();m.setAttribute('aria-label',t('Paired decisions by reviewer','القرارات المتقابلة حسب المراجع'));
+ for(const a of [null,...decisions]){const tr=node('tr');for(const b of [null,...decisions]){const cell=node(a&&b?'td':'th',a&&b?d.decisions_a_by_b[a][b]:a?'A · '+label(a):b?'B · '+label(b):t('Reader','المراجع'));if(!a||!b)cell.scope=a?'row':'col';tr.append(cell)}m.append(tr)}
+ tx('reviewTitle',t('Records to check','سجلات تحتاج مراجعة'));tx('filterLabel',t('Show','عرض'));
+ $('filter').replaceChildren(new Option(t('All flags','كل الملاحظات'),''),...Object.keys(d.flag_counts).map(f=>new Option(label(f)+' ('+d.flag_counts[f]+')',f)));
+ if(filter&&Object.hasOwn(d.flag_counts,filter))$('filter').value=filter;
+ $('query').placeholder=t('Find a record ID','بحث بمعرّف السجل');$('query').setAttribute('aria-label',$('query').placeholder);
+ tx('provenance',t('Input fingerprints from the report','بصمات الملفات كما وردت في التقرير'));
+ $('hashes').replaceChildren(...['corpus','a','b'].map(k=>{const row=node('p','SHA-256 · '+k+' ');row.dir='ltr';row.append(node('code',d.sha256[k]));return row}));
+ tx('prev',t('Previous','السابق'));tx('next',t('Next','التالي'));list()
+}
+// The JSON parser keeps only the last occurrence of a repeated field.
+// Count actual separators, excluding colons in strings and escaped quotes.
+function readReport(text){
+ let fields=0,expected=0,inString=false;
+ const d=JSON.parse(text,(_,v)=>{if(obj(v))fields+=Object.keys(v).length;return v});
+ for(let i=0;i<text.length;i++){
+  if(inString&&text[i]==='\\')i++;
+  else if(text[i]==='"')inString=!inString;
+  else if(!inString&&text[i]===':')expected++;
+ }
+ ok(expected===fields);
+ return check(d)
+}
+function list(){
+ if(!data)return;
+ const f=$('filter').value,q=$('query').value.trim().toLowerCase();
+ const rows=data.review.filter(r=>(!f||r.flags.includes(f))&&r.record_id.toLowerCase().includes(q));
+ const start=page*25,end=Math.min(start+25,rows.length);
+ tx('shown',rows.length?t('Showing ','عرض ')+(start+1)+'–'+end+t(' of ',' من ')+rows.length:t('No matching records.','لا توجد سجلات مطابقة.'));
+ $('prev').disabled=!page;$('next').disabled=end>=rows.length;
+ $('records').replaceChildren(...rows.slice(start,end).map(r=>{
+   const el=node('li');el.className='item';const id=node('bdi',r.record_id);id.dir='ltr';
+   el.append(id,node('small',r.comparable?t('In the table','داخل الجدول'):t('Outside the table','خارج الجدول')),node('p',r.flags.map(label).join(' · ')));
+   const row=node('div');
+   for(const k of ['a','b']){
+     const a=r[k],sec=node('section',k.toUpperCase()+' · '+(a?label(a.decision):t('Missing','غير موجود')));
+     if(a){const code=node('small',(a.synthesis_subset||a.exclusion_reason).replaceAll('_',' '));code.dir='ltr';sec.append(node('small',label(a.decision_stage)),code)}
+     row.append(sec)
+   }
+   el.append(row);return el
+ }))
+}
+function show(key,d){source=key;data=d;page=0;$('filter').value='';$('file').value='';$('query').value='';$('provenance').parentElement.open=false;render()}
+for(const k of ['partial','paired'])$(k).onclick=()=>{seq++;show(k,check(samples[k]))};
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ const current=++seq;show(null,null);tx('kind',t('Checking report…','فحص التقرير…'));
+ try{
+  ok(file.size<=8388608);const raw=await file.arrayBuffer();if(current!==seq)return;
+  show('file',readReport(new TextDecoder('utf-8',{fatal:true}).decode(raw)))
+ }catch{if(current===seq)show('',null)}
+};
+$('lang').onclick=()=>{ar=!ar;render()};
+$('filter').onchange=$('query').oninput=()=>{page=0;list()};
+for(const id of ['prev','next'])$(id).onclick=()=>{page+=id==='next'?1:-1;list();$('shown').tabIndex=-1;$('shown').focus();$('shown').scrollIntoView()};
+addEventListener('pagehide',()=>{seq++;show('partial',samples.partial)});
+render();</script></body></html>

@@ -2,6 +2,7 @@
 *.csv text eol=lf
 *.txt text eol=lf
 *.py text eol=lf
+scripts/screening-reader.html text eol=lf
 data/QUALITY_REPORT.md text eol=lf
 *.pdf binary
 *.png binary

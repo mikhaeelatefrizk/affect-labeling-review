@@ -67,6 +67,11 @@ The comparison checks coverage and conflicting citations before counting agreeme
 It flags differences in decisions, exclusion reasons and synthesis subsets for human
 review. A complete comparison can still have disagreements.
 
+**Try it without installing anything.** Save the [English and Arabic reader](scripts/screening-reader.html)
+with GitHub’s **Download raw file** button. Open the saved HTML file in a browser.
+Try the two fictional examples, then [inspect your comparison report](docs/extending-the-corpus.md#read-the-report-offline).
+The reader runs locally. Keep reports private.
+
 One reviewer screened the papers. The [written protocol](prereg/PROSPERO_preregistration.md) proposed two reviewers and was never submitted to PROSPERO. There is no inter-rater agreement estimate.
 
 - The [original PRISMA flow](prisma/prisma_counts.csv) reports 100 inclusions. The original paper-level log is unavailable. The [curated list](data/screening/included_papers.csv) identifies 22 papers.
