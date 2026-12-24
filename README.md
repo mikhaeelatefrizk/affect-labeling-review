@@ -61,6 +61,20 @@ the saved PubMed metadata. Eight lack a snapshot match. Three linked papers warr
 closer look because of a year difference, a title-only match or different title tokens.
 The [field guide](data/screening/README.md#check-a-link) shows how to check each link.
 
+## Check the interval table without installing packages
+
+With Python 3.9 or newer, run this command from the repository root.
+
+```sh
+python -I -B meta-analysis/check_intervals.py
+```
+
+The [standalone check](meta-analysis/README.md#check-the-arithmetic-offline)
+recalculates 96 fits from the recorded effect sizes, sample sizes and designs.
+It needs two CSV files and no network connection. It leaves both files unchanged.
+A match verifies arithmetic under the stated assumptions. The study extractions
+and risk-of-bias judgments still require review.
+
 ## Reproduce the analysis
 
 Use Python 3.11 in a fresh virtual environment. Only installation needs a network connection.
