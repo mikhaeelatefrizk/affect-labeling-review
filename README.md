@@ -62,6 +62,11 @@ Their risk remains unknown.
 
 ## What survives of screening
 
+For a new review, [compare two independently prepared screening logs offline](docs/extending-the-corpus.md#compare-two-reviewers-offline).
+The comparison checks coverage and conflicting citations before counting agreements.
+It flags differences in decisions, exclusion reasons and synthesis subsets for human
+review. A complete comparison can still have disagreements.
+
 One reviewer screened the papers. The [written protocol](prereg/PROSPERO_preregistration.md) proposed two reviewers and was never submitted to PROSPERO. There is no inter-rater agreement estimate.
 
 - The [original PRISMA flow](prisma/prisma_counts.csv) reports 100 inclusions. The original paper-level log is unavailable. The [curated list](data/screening/included_papers.csv) identifies 22 papers.

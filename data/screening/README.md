@@ -47,6 +47,10 @@ checks found no differences. Independent confirmation still requires reviewing t
 
 From the repository root, run `python scripts/validate_screening_log.py` to check the example and reconstruction offline.
 
+For two reviewers, [compare the original logs offline](../../docs/extending-the-corpus.md#compare-two-reviewers-offline)
+after each has finished. Select the appropriate candidate file and stage. Use separate
+reviewer codes, keep the original logs private and save any consensus in a new file.
+
 For a new human review, use `python scripts/validate_screening_log.py reviewer.csv` to check
 the submitted rows. To verify coverage of the saved PubMed records, use
 `python scripts/validate_screening_log.py --corpus data/screening/derived_corpus.csv reviewer.csv`.
