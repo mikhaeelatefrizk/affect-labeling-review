@@ -405,7 +405,7 @@ class MetaAnalysisTests(unittest.TestCase):
             for filename in ("extracted_effect_sizes.csv", "leave_one_out.csv",
                              "leave_one_study_out.csv", "assumption_sensitivity.csv",
                              "tabibnia_omission_v1.csv", "estimator_intervals_v1.csv",
-                             "results_summary.txt"):
+                             "study_influence_v1.csv", "results_summary.txt"):
                 content = (directory / filename).read_bytes()
                 self.assertNotIn(b"\r", content)
                 self.assertEqual(content, (SCRIPT.parent / filename).read_bytes(), filename)

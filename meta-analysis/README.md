@@ -16,6 +16,7 @@ explains why the saved numerical input remains unchanged.
 | [`extracted_effect_sizes.csv`](extracted_effect_sizes.csv) | The 8 effect sizes from 6 studies, with study identifier, year, lab, sample sizes, design, computed Hedges' *g*, standard error, variance, fixed-effect weight, and 95% CI. |
 | [`leave_one_out.csv`](leave_one_out.csv) | Sensitivity analysis: pooled estimate (and 95% CI) when each contrast is dropped in turn. Ranges from −0.59 (omitting Fitzpatrick 2019) to −0.45 (omitting Kircanski 2012's reappraisal contrast), all sign-stable. |
 | [`estimator_intervals_v1.csv`](estimator_intervals_v1.csv) | [Compare three variance estimators and confidence intervals](#compare-estimators-and-confidence-intervals) across 32 selections of contrasts and paired correlations. |
+| [`study_influence_v1.csv`](study_influence_v1.csv) | [Remove each study in turn](#check-whole-study-influence) from the 36 fits with one comparison per study and check both the mean and its uncertainty. |
 | [`results_summary.txt`](results_summary.txt) | Plain-text summary of the primary, UCLA-only, and other-laboratory pooled estimates plus heterogeneity statistics and Egger's test. |
 | [`leave_one_study_out.csv`](leave_one_study_out.csv) | Omits each entire study in turn. Kircanski 2012 contributes three contrasts. |
 | [`assumption_sensitivity.csv`](assumption_sensitivity.csv) | Keeps all six studies and varies the paired correlation and the choice of Kircanski comparison. |
@@ -84,7 +85,7 @@ study quality, participant counts or the probability of bias.
 python meta-analysis/run_meta_analysis.py
 ```
 
-Output includes the effect sizes, four sensitivity tables, `results_summary.txt` and the forest and funnel plots in [`figures/`](../figures/). Figure bytes can vary by system.
+Output includes the effect sizes, sensitivity tables, `results_summary.txt` and the forest and funnel plots in [`figures/`](../figures/). Figure bytes can vary by system.
 
 To rebuild the crosswalk and weight audit from saved inputs, run
 `python scripts/build_contrast_sources.py` from the repository root.
@@ -216,6 +217,62 @@ See [Veroniki et al. on variance estimators](https://doi.org/10.1002/jrsm.1164),
 [Röver, Knapp and Friede, equations 9–11](https://doi.org/10.1186/s12874-015-0091-1)
 and the [Cochrane Handbook, chapter 10](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-10).
 
+## Check whole-study influence
+
+**How much can the uncertainty change when the mean barely moves?** The
+[whole-study table](study_influence_v1.csv) pairs each six-study fit with
+six refits, removing one study at a time. This is a post hoc check added
+after the preprint. It leaves the original inputs and results intact.
+
+1. Choose one `paired_r`, one `kircanski_contrast` and one `method` (DL,
+   REML or PM). These identify a six-study fit in the
+   [interval table](estimator_intervals_v1.csv) with Tabibnia included.
+   Only the three named comparators enter this check. Using one contrast
+   per study avoids counting Kircanski’s shared arm repeatedly.
+2. Read the six rows for that setting. Each `omitted_study_id` links to
+   [the publication and extracted contrast](contrast_sources.csv). The
+   `full_` columns repeat the same six-study estimate. The `without_`
+   columns report five studies after deleting the named study. Each
+   study supplies one contrast, so the study and contrast counts agree.
+3. Compare `full_g` with `without_g`. Their signed difference
+   `delta_g = without_g − full_g` measures the shift in the pooled mean.
+   A negative change means the refitted mean is more negative. Read the
+   omitted study’s own *g* in [extracted_effect_sizes.csv](extracted_effect_sizes.csv).
+4. Check both endpoints (`lo`, `hi`) for the normal (`ci`),
+   Hartung–Knapp (`hk`) and modified Knapp–Hartung (`mkh`) 95% confidence
+   intervals for the mean. Each refit re-estimates `tau2`, the weights,
+   the mean and `q` as [defined above](#compare-estimators-and-confidence-intervals).
+   The *t* intervals use five degrees of freedom before deletion and four
+   after. These are different from the prediction intervals in the
+   [Tabibnia check](#check-the-influence-of-the-unresolved-extraction).
+
+**Worked example.** At `paired_r = 0.5`, exposure-only and DL, omitting
+Matejka changes *g* from −0.4149 to −0.4160 (Δ = −0.0011). The modified
+interval widens from [−0.760, −0.070] to [−0.886, +0.054]. With the same
+starting fit, omitting Fitzpatrick moves the mean further (Δ = −0.1151),
+but the modified interval still excludes zero [−0.877, −0.183].
+
+| Study removed | Comparisons | Normal includes zero | Hartung–Knapp includes zero | Modified includes zero |
+| --- | ---: | ---: | ---: | ---: |
+| None, six-study reference | 36 | 0 | 0 | 0 |
+| Kircanski | 36 | 0 | 36 | 36 |
+| Tabibnia | 36 | 0 | 20 | 28 |
+| Niles | 36 | 0 | 36 | 36 |
+| Plaisted | 36 | 0 | 0 | 0 |
+| Fitzpatrick | 36 | 0 | 0 | 0 |
+| Matejka | 36 | 0 | 33 | 36 |
+
+Each row of this summary covers four paired correlations × three
+comparators × three estimators. An interval includes zero if its lower
+limit is at most zero and its upper limit is at least zero. Removing
+Kircanski leaves the same five studies for all three comparators. Each of
+those 12 refits therefore appears against three different starting fits.
+The 216 paired comparisons reuse data. The counts cannot establish
+replication rates, rank study quality or justify choosing which studies
+to exclude. Losing a study also changes precision and may change the mix
+of outcomes. [Extraction uncertainty](../docs/methodology-deep-dive.md#tabibnia-extraction-check)
+and the review’s assumptions still apply.
+
 ## Check the arithmetic offline
 
 Copy [check_intervals.py](check_intervals.py), [extracted_effect_sizes.csv](extracted_effect_sizes.csv)
@@ -231,6 +288,16 @@ for PM and REML. It integrates the Student distribution after a trigonometric
 substitution for the two degrees of freedom used here. It imports no code from the
 main analysis. It compares 744 numerical fields with absolute tolerance 10⁻¹² and
 checks the keys, counts and five blank fields on shared-arm rows. Row order may vary.
+
+To also check [study_influence_v1.csv](study_influence_v1.csv), put it in
+the same folder and run `python -I -B check_intervals.py --influence`.
+The checker removes each named study from the original contrasts, refits
+all three estimators and verifies all 216 pairs, including the sign of
+`delta_g` and the four study and contrast counts. The influence table
+uses 11 decimal places to reduce platform-dependent rounding. The checker
+allows 10⁻¹¹ absolute error for its 4,104 estimates, interval endpoints and
+differences. Differences use unrounded means. The checker counts zero
+inclusion before rounding and prints the counts by omitted study.
 
 A mismatch stops the check with a nonzero exit status. Compare the revisions first.
 This implementation is specific to the saved design and stops if its variance

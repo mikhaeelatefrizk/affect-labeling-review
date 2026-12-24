@@ -344,39 +344,78 @@ def _variance_estimates(g, var):
     return {"REML": reml, "PM": pm}
 
 
-def estimator_intervals(rows):
-    """Compare the mean's uncertainty for 32 fixed selections and three estimators."""
+def _estimator_rows(rows):
     rows = list(rows)
     if (len(rows) != 8 or {row["study_id"] for row in rows} != {
             "kircanski2012", "tabibnia2008", "niles2015", "plaisted2022",
             "fitzpatrick2019", "matejka2013"}):
         raise ValueError("review the estimator grid before changing the six-study sample")
+    return rows
+
+
+def _mean_intervals(frame):
+    """Refit the three estimators and confidence intervals on exactly these rows."""
+    g, v = frame.g.to_numpy(), frame.var_g.to_numpy()
+    k = len(frame)
+    single = frame.study_id.nunique() == k
+    if single:
+        critical = brentq(lambda x: stats.t.sf(x, k-1) - .025, 0., 16., xtol=1e-14)
+    estimates = {"DL": random_effects(g, v)["tau2"], **_variance_estimates(g, v)}
+    fits = {}
+    for method, tau2 in estimates.items():
+        w = 1.0 / (v + tau2)
+        mean = np.sum(w * g) / w.sum()
+        se = np.sqrt(1 / w.sum())
+        record = dict(g=mean, tau2=tau2, ci_lo=mean - 1.96*se, ci_hi=mean + 1.96*se)
+        # These t intervals would count a shared arm repeatedly.
+        # Leave them blank unless there is one effect per study.
+        if single:
+            q = np.sum(w * (g - mean)**2) / (k - 1)
+            hk = critical * se * np.sqrt(q)
+            mkh = critical * se * np.sqrt(max(1., q))
+            record.update(q=q, hk_lo=mean - hk, hk_hi=mean + hk,
+                          mkh_lo=mean - mkh, mkh_hi=mean + mkh)
+        fits[method] = record
+    return fits
+
+
+def estimator_intervals(rows):
+    """Compare the mean's uncertainty for 32 fixed selections and three estimators."""
     results = []
-    for paired_r, choice, selected in _selections(rows):
+    for paired_r, choice, selected in _selections(_estimator_rows(rows)):
         for label, frame in (("included", selected),
                              ("omitted", selected.loc[selected.study_id != "tabibnia2008"])):
-            g, v = frame.g.to_numpy(), frame.var_g.to_numpy()
             k, count = len(frame), frame.study_id.nunique()
             if count != (6 if label == "included" else 5) or k != count + (2 if choice is None else 0):
                 raise ValueError("unexpected study or contrast count in estimator grid")
-            dl = random_effects(g, v)
-            estimates = {"DL": dl["tau2"], **_variance_estimates(g, v)}
-            for method, tau2 in estimates.items():
-                w = 1.0 / (v + tau2)
-                mean = np.sum(w * g) / w.sum()
-                se = np.sqrt(1 / w.sum())
-                record = dict(paired_r=paired_r, kircanski_contrast=choice or "all_three",
-                              tabibnia=label, method=method, studies=count, contrasts=k,
-                              g=mean, tau2=tau2, ci_lo=mean - 1.96*se, ci_hi=mean + 1.96*se)
-                # These t intervals would count a shared arm repeatedly.
-                # Leave them blank unless there is one effect per study.
-                if count == k:
-                    q = np.sum(w * (g - mean)**2) / (k - 1)
-                    critical = brentq(lambda x: stats.t.sf(x, k-1) - .025, 0., 16., xtol=1e-14)
-                    hk = critical * se * np.sqrt(q)
-                    mkh = critical * se * np.sqrt(max(1., q))
-                    record.update(q=q, hk_lo=mean - hk, hk_hi=mean + hk,
-                                  mkh_lo=mean - mkh, mkh_hi=mean + mkh)
+            for method, fit in _mean_intervals(frame).items():
+                results.append(dict(paired_r=paired_r, kircanski_contrast=choice or "all_three",
+                                    tabibnia=label, method=method, studies=count, contrasts=k, **fit))
+    return pd.DataFrame(results)
+
+
+def study_influence(rows):
+    """Pair each single-comparison, six-study fit with all six whole-study refits."""
+    results = []
+    for paired_r, choice, selected in _selections(_estimator_rows(rows)):
+        if choice is None:
+            continue
+        full = _mean_intervals(selected)
+        for study_id in selected.study_id:
+            kept = selected.loc[selected.study_id != study_id]
+            if len(selected) != 6 or len(kept) != 5 or kept.study_id.nunique() != 5:
+                raise ValueError("influence v1 requires one comparison per study")
+            for method, reduced in _mean_intervals(kept).items():
+                original = full[method]
+                record = dict(paired_r=paired_r, kircanski_contrast=choice, method=method,
+                              omitted_study_id=study_id,
+                              full_studies=selected.study_id.nunique(), without_studies=kept.study_id.nunique(),
+                              full_contrasts=len(selected), without_contrasts=len(kept),
+                              full_g=original["g"], without_g=reduced["g"],
+                              delta_g=reduced["g"] - original["g"])
+                for key in ("tau2", "q", "ci_lo", "ci_hi", "hk_lo", "hk_hi", "mkh_lo", "mkh_hi"):
+                    record["full_" + key] = original[key]
+                    record["without_" + key] = reduced[key]
                 results.append(record)
     return pd.DataFrame(results)
 
@@ -470,10 +509,13 @@ def main():
                     float_format="%.12g", lineterminator="\n")
     # Fixed decimal places give every endpoint the same absolute precision
     # even when it is near zero. Keep the correlation keys as in the other grids.
-    intervals = estimator_intervals(studies)
-    intervals["paired_r"] = intervals["paired_r"].map(lambda x: f"{x:g}")
-    intervals.to_csv(outdir / "estimator_intervals_v1.csv", index=False,
-                     float_format="%.12f", lineterminator="\n")
+    # One omission endpoint lies close to a 12th-place rounding boundary.
+    # Use 11 places in the new file to tolerate differences among platforms.
+    for name, table, precision in (
+            ("estimator_intervals_v1.csv", estimator_intervals(studies), "%.12f"),
+            ("study_influence_v1.csv", study_influence(studies), "%.11f")):
+        table["paired_r"] = table["paired_r"].map(lambda x: f"{x:g}")
+        table.to_csv(outdir / name, index=False, float_format=precision, lineterminator="\n")
     with open(outdir / "results_summary.txt", "w", encoding="utf-8", newline="\n") as f:
         f.write("RANDOM-EFFECTS META-ANALYSIS - AFFECT LABELING / PHYSIOLOGY\n")
         f.write("=" * 60 + "\n\n")
