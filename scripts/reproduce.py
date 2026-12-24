@@ -25,6 +25,8 @@ STEPS = (
     "scripts/build_quality_report.py",
 )
 INPUTS = (
+    # Imported by the validator. This helper is not a standalone build step.
+    "scripts/compare_screening.py",
     "references.bib",
     "manuscript/manuscript.md",
     "data/screening/derived_corpus.csv",

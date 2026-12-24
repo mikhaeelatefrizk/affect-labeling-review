@@ -146,6 +146,54 @@ class CompareScreening(unittest.TestCase):
         self.assertEqual([x["record_id"] for x in result["review"] if "shared_doi" in x["flags"]],
                          ["entry-0", "entry-1"])
 
+    def test_visible_reviewer_codes_and_invisible_aliases(self):
+        for row in self.a:
+            row["screener_id"] = "مراجع أ"
+        for index, row in enumerate(self.b):
+            row["screener_id"] = "مراجع ب" + ("\u200f" if index % 2 else "")
+        self.prepare()
+        original = self.path_b.read_bytes()
+        self.run_cli(0, "--output", self.report)
+        self.assertEqual(original, self.path_b.read_bytes())
+        self.assertNotIn("مراجع", str(json.loads(self.report.read_bytes())))
+        self.report.unlink()
+        for alias in ("مراجع أ\u200f", "مر\u200bاجع أ", "مراجع ا\u200f\u0654",
+                      "مراجع أ\ufe0f", "مراجع أ\U000e0100"):
+            with self.subTest(alias=alias):
+                for row in self.b:
+                    row["screener_id"] = alias
+                with self.assertRaisesRegex(tool.Invalid, "distinct reviewer codes"):
+                    self.compare()
+        self.prepare()
+        error = self.run_cli(2, "--output", self.report)
+        self.assertNotIn("مراجع", error)
+        self.assertFalse(self.report.exists())
+        # Real accents, marks and letters from other scripts still distinguish codes.
+        for code in ("مُراجع أ", "مراجع إ", "réviseur", "पाठक", "審査員", "خواننده‌ دوم"):
+            with self.subTest(code=code):
+                self.assertTrue(tool.human_reviewer_key(code))
+                self.assertNotEqual(tool.human_reviewer_key(code), tool.human_reviewer_key("مراجع أ"))
+
+    def test_nonprinting_required_values_cannot_count_as_review(self):
+        for code in ("\u200f", "\u200b\u200d\ufeff", "\x00", "\u2800", "\u0301", "\u3164",
+                     "\u034f\ufe0f", "\u200eＭＡＮＵＳＣＲＩＰＴ_extract_2026",
+                     "derived_\u2066pubmed_2026\u2069"):
+            with self.subTest(code=code):
+                for row in self.b:
+                    row["screener_id"] = code
+                with self.assertRaisesRegex(tool.Invalid, "visible human reviewer"):
+                    self.compare()
+        self.b = self.decisions("reader-B", "IIEEEI")
+        for changes in ({"title": "\u200f"}, {"doi": "10.1234/\u200f"}, {"doi": "10.1234/transit\u200b"},
+                        {"record_id": "entry-2\u200b"}, {"pmid": "220\u200f"},
+                        {"exclusion_reason": "other", "notes": "\u200f\u200e"}):
+            with self.subTest(changes=changes):
+                self.b[2] = dict(self.a[2], screener_id="reader-B", **changes)
+                with self.assertRaises(tool.Invalid):
+                    self.compare()
+        self.b[2].update(notes="اتُّخذ القرار في المحطة\u200f", doi="10.1234/قطار")
+        self.assertTrue(self.compare()["complete_coverage"])
+
     def test_malformed_or_ambiguous_reviews_do_not_produce_a_report(self):
         for bad in ({"decision": "maybe"}, {"synthesis_subset": ""}, {"screener_id": " "},
                     {"decision_stage": "arbitrary"}, {"pmid": "001"}, {"doi": "bad"},

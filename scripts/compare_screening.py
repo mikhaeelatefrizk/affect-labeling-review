@@ -43,11 +43,39 @@ def check(condition, message):
         raise Invalid(message)
 
 
+def invisible(char):
+    """Formatting controls, blank fillers and selectors with no glyph of their own."""
+    return (unicodedata.category(char) in {"Cc", "Cf"}
+            or char in "\u034f\u115f\u1160\u2800\u3164\uffa0"
+            or "\u180b" <= char <= "\u180f" or "\ufe00" <= char <= "\ufe0f"
+            or "\U000e0100" <= char <= "\U000e01ef")
+
+
+def has_content(value):
+    """Ignore standalone combining marks without stripping marks from real words."""
+    return any(unicodedata.category(c)[0] in "LNPS" and not invisible(c) for c in value)
+
+
+def human_reviewer_key(value):
+    """Compare codes only. Never rewrite a log, or echo its reviewer identifiers."""
+    # A direction mark copied with an Arabic code must not create a second
+    # reviewer. Strip controls before composition, preserving word boundaries.
+    visible = "".join(c for c in value if c.isspace() or not invisible(c))
+    code = " ".join(unicodedata.normalize("NFKC", visible).casefold().split())
+    if not has_content(code) or code in {"derived_pubmed_2026", "manuscript_extract_2026"}:
+        return ""
+    return code
+
+
+def valid_doi(value):
+    # Reject ambiguous identifiers rather than silently renaming a citation.
+    return (bool(re.fullmatch(r"10\.[0-9]{4,9}/\S+", value))
+            and has_content(value.partition("/")[2]) and not any(map(invisible, value)))
+
+
 def reviewer_code(row, where):
-    code = unicodedata.normalize("NFKC", row["screener_id"]).casefold()
-    code = " ".join(code.split())
-    check(code and code not in {"derived_pubmed_2026", "manuscript_extract_2026"},
-          where + "use a human reviewer code, not a template or reconstruction")
+    code = human_reviewer_key(row["screener_id"])
+    check(code, where + "use a visible human reviewer code, not a template or reconstruction")
     check(row["decision_stage"] in STAGES, where + "invalid stage")
     check(row["decision"] in VOTES, where + "expected a final include or exclude decision")
     stamp = row["screening_date"]
@@ -61,7 +89,7 @@ def reviewer_code(row, where):
     else:
         check(reason in REASONS and not subset, where + "exclude requires only an exclusion reason")
         if reason == "other":
-            check(row.get("notes", "").strip(), where + "explain the other reason in notes")
+            check(has_content(row.get("notes", "")), where + "explain the other reason in notes")
     return code
 
 
@@ -90,7 +118,7 @@ def read_table(path, label):
         row = dict(zip(header, values))
         key = row["record_id"]
         check(re.fullmatch(r"[A-Za-z0-9_:-]+", key) and key not in rows, where + "invalid or repeated record_id")
-        check(row["title"].strip(), where + "missing title")
+        check(has_content(row["title"]), where + "missing title")
         if row.get("source_database"):
             check(row["source_database"] in DATABASES, where + "unknown source_database")
         if row.get("pmid"):
@@ -98,7 +126,7 @@ def read_table(path, label):
                   where + "invalid or repeated PMID")
             pmids.add(row["pmid"])
         if row.get("doi"):
-            check(re.fullmatch(r"10\.[0-9]{4,9}/\S+", row["doi"]), where + "invalid DOI")
+            check(valid_doi(row["doi"]), where + "invalid DOI")
             row["doi"] = row["doi"].lower()
         if row.get("year"):
             check(re.fullmatch(r"[0-9]{4}", row["year"]) and 1800 <= int(row["year"]) <= 2100,

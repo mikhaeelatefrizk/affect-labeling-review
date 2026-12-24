@@ -25,8 +25,10 @@ from jsonschema.exceptions import SchemaError
 
 if __package__:
     from . import build_derived_screening_log as builder
+    from . import compare_screening as comparison
 else:
     import build_derived_screening_log as builder
+    import compare_screening as comparison
 
 SCHEMA_PATH = builder.DATA_DIR / "screening_log.schema.json"
 PRISMA_CSV = builder.REPO_ROOT / "prisma" / "prisma_counts.csv"
@@ -67,8 +69,12 @@ def load_candidates(path: Path) -> dict[str, builder.Row]:
     """A candidate list identifies the records to screen, without decisions."""
     rows, _ = builder.read_table(path, ("record_id", "title"), builder.CORPUS_FIELDS)
     for line, row in rows:
-        if not row["record_id"] or not row["title"].strip():
-            raise ValueError(f"{path}:{line}: missing candidate record_id or title")
+        if not re.fullmatch(r"[A-Za-z0-9_:-]+", row["record_id"]) or not comparison.has_content(row["title"]):
+            raise ValueError(f"{path}:{line}: invalid candidate record_id or missing title")
+        if row.get("pmid") and not re.fullmatch(r"[1-9][0-9]*", row["pmid"]):
+            raise ValueError(f"{path}:{line}: invalid candidate PMID")
+        if row.get("doi") and not comparison.valid_doi(row["doi"]):
+            raise ValueError(f"{path}:{line}: invalid candidate DOI")
     return {row["record_id"]: row for _, row in rows}
 
 
@@ -76,12 +82,17 @@ def hand_issues(row: builder.Row, line: int, expected: dict[str, builder.Row] | 
     issues = []
     if row["decision"] not in {"include", "exclude"}:
         issues.append(f"line {line}: hand log requires a final include or exclude decision")
-    for field in ("decision_stage", "screening_date", "screener_id"):
+    for field in ("decision_stage", "screening_date"):
         if not row.get(field, "").strip():
             issues.append(f"line {line}: hand log requires {field}")
-    reviewer = row.get("screener_id", "").strip().casefold()
-    if reviewer in {"derived_pubmed_2026", "manuscript_extract_2026"}:
-        issues.append(f"line {line}: replace the derived or example screener_id with a reviewer code")
+    if not comparison.human_reviewer_key(row.get("screener_id", "")):
+        issues.append(f"line {line}: hand log requires a visible human screener_id")
+    if not comparison.has_content(row["title"]):
+        issues.append(f"line {line}: missing title")
+    if row.get("exclusion_reason") == "other" and not comparison.has_content(row.get("notes", "")):
+        issues.append(f"line {line}: explain the other reason in notes")
+    if row.get("doi") and not comparison.valid_doi(row["doi"]):
+        issues.append(f"line {line}: invalid DOI")
 
     if expected is not None:
         ref = expected.pop(row["record_id"], None)
