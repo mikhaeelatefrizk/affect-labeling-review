@@ -24,6 +24,10 @@ the same candidate records and a single stage. It never resolves a disagreement.
 The [offline report reader](screening-reader.html) includes English and Arabic
 examples. See [how to read the report](../docs/extending-the-corpus.md#read-the-report-offline).
 
+[screening_worksheet.py](screening_worksheet.py) verifies the report against
+the original three CSVs and exports unresolved cases for discussion. Keep
+`compare_screening.py` alongside it. See the [worksheet guide](../docs/screening-worksheet.md).
+
 The reader has no runtime dependencies beyond a modern browser. For development,
 the reader tests use Node for the JSON checks. With Python Playwright and its
 browsers available, run `python -B scripts/check_screening_reader.py --engine all` from the

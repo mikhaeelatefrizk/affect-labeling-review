@@ -97,6 +97,10 @@ come from the report. Compare them with checksums of the original CSV files if y
 need to establish which files were used. The page cannot authenticate a report or
 establish independent review. Its script uses no network or browser storage.
 
+[Create a private discussion worksheet](screening-worksheet.md) to keep one row
+per flagged record with both votes and their source fingerprints. Missing votes
+and records outside the candidate list need a coverage check before discussion.
+
 Keep the originals and report private. Check each flagged ID against the source,
 then record any agreed decision, rationale and date in a separate file. The tool
 cannot verify reviewer independence, recover historical decisions or settle disagreements.
