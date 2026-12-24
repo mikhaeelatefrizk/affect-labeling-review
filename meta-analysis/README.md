@@ -11,6 +11,7 @@ explains why the saved numerical input remains unchanged.
 
 | File | What it is |
 |---|---|
+| [`check_intervals.py`](check_intervals.py) | [Recompute the interval table offline](#check-the-arithmetic-offline) with the Python standard library. |
 | [`run_meta_analysis.py`](run_meta_analysis.py) | The analysis script. Pure Python (numpy, pandas, scipy, matplotlib). |
 | [`extracted_effect_sizes.csv`](extracted_effect_sizes.csv) | The 8 effect sizes from 6 studies, with study identifier, year, lab, sample sizes, design, computed Hedges' *g*, standard error, variance, fixed-effect weight, and 95% CI. |
 | [`leave_one_out.csv`](leave_one_out.csv) | Sensitivity analysis: pooled estimate (and 95% CI) when each contrast is dropped in turn. Ranges from −0.59 (omitting Fitzpatrick 2019) to −0.45 (omitting Kircanski 2012's reappraisal contrast), all sign-stable. |
@@ -215,6 +216,28 @@ See [Veroniki et al. on variance estimators](https://doi.org/10.1002/jrsm.1164),
 [Röver, Knapp and Friede, equations 9–11](https://doi.org/10.1186/s12874-015-0091-1)
 and the [Cochrane Handbook, chapter 10](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-10).
 
+## Check the arithmetic offline
+
+Copy [check_intervals.py](check_intervals.py), [extracted_effect_sizes.csv](extracted_effect_sizes.csv)
+and [estimator_intervals_v1.csv](estimator_intervals_v1.csv) from the same revision into
+one folder. In that folder run `python -I -B check_intervals.py` with Python 3.9 or newer.
+You can also pass the directory containing both CSVs as the last argument. The checker
+opens inputs read-only and needs no downloads or third-party packages.
+
+The checker starts with *d*, allocation or sample counts and the design of each
+contrast. It recalculates the correction and variance using the review’s assumptions.
+It forms weighted residuals from pairwise differences and solves polynomial equations
+for PM and REML. It integrates the Student distribution after a trigonometric
+substitution for the two degrees of freedom used here. It imports no code from the
+main analysis. It compares 744 numerical fields with absolute tolerance 10⁻¹² and
+checks the keys, counts and five blank fields on shared-arm rows. Row order may vary.
+
+A mismatch stops the check with a nonzero exit status. Compare the revisions first.
+This implementation is specific to the saved design and stops if its variance
+equations require a different root search. The check cannot validate sampling
+assumptions, ascertainment, source measurements or the original screening record.
+A deliberate change to the set of studies calls for a new review of the design.
+
 ## How to add a new study
 
 See [`docs/extending-the-corpus.md`](../docs/extending-the-corpus.md) §D.
@@ -262,4 +285,4 @@ The 8 effect sizes here come from 6 unique studies, all of which appear in [`dat
 
 ## License
 
-Code (`run_meta_analysis.py`): MIT (see [`LICENSE-CODE`](../LICENSE-CODE)). Data files (`*.csv`, `*.txt`): CC-BY-4.0 (see [`LICENSE-DATA`](../LICENSE-DATA)).
+Code (`run_meta_analysis.py` and `check_intervals.py`): MIT (see [`LICENSE-CODE`](../LICENSE-CODE)). Data files (`*.csv`, `*.txt`): CC-BY-4.0 (see [`LICENSE-DATA`](../LICENSE-DATA)).

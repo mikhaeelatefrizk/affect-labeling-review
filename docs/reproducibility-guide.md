@@ -26,6 +26,7 @@ After installation the checks work offline. The verifier copies only source file
 
 | Python command | Make equivalent | Effect |
 | --- | --- | --- |
+| `python -I -B meta-analysis/check_intervals.py` | No packages required | Recompute the [interval table](../meta-analysis/README.md#check-the-arithmetic-offline) from the saved inputs. |
 | `python scripts/reproduce.py verify` | `make verify` also runs the tests | Check a clean build without updating the checkout. |
 | `python scripts/reproduce.py build` | `make all` | Replace generated outputs once all generators and format checks succeed. |
 | `python scripts/reproduce.py sha` | `make sha` | Print full SHA-256 digests. A digest alone does not attest to authorship. |
