@@ -17,6 +17,11 @@ The derived `screening_date` records the snapshot date. It does not identify whe
 
 ## Check a new screening pass
 
+[Compare two screening logs](../docs/extending-the-corpus.md#compare-two-reviewers-offline)
+with [compare_screening.py](compare_screening.py) when you need the counts for
+each pair of decisions and a list of records to revisit. The comparison uses
+the same candidate records and a single stage. It never resolves a disagreement.
+
 Keep one CSV per reviewer. Copy the [template](../data/screening/screening_log.template.csv) header
 and replace the example. Use a new filename. The name `derived_screening_log.csv` is reserved
 for the reconstruction. For each record retain its `record_id` and exact `title`. Enter a

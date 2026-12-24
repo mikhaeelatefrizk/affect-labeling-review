@@ -42,6 +42,41 @@ coverage, missing decisions and the complete decision table before any agreement
 statistic. Do not compare one human log against the reconstructed matches as if the
 matches were a second reviewer’s judgments.
 
+### Compare two reviewers offline
+
+Run this **after both reviewers have saved their original decisions**. Use a candidate
+CSV with `record_id,title` and any other citation columns from the saved corpus. Keep
+decisions out of that file. Choose one stage and one reviewer code per log. For a
+full-text comparison, supply the candidates sent to full-text review.
+
+```sh
+python -I -B -S scripts/compare_screening.py --corpus candidates.csv --stage title_abstract reviewer-a.csv reviewer-b.csv --output comparison.json
+```
+
+The [comparison script](../scripts/compare_screening.py) uses the Python 3.11 standard
+library. Omit `--output` for counts only. The optional private JSON report stores
+input SHA-256 checksums, the table and the IDs, decisions and codes of flagged records.
+It omits titles, reviewer identifiers and free text. Use a new filename every time.
+
+Read the table with A down the rows and B across the columns. The denominator is
+**comparable candidate records**. The two diagonal cells count the same include or
+exclude choice. Two reviewers may still disagree on the subset, exclusion reason
+or explanation for `other`. These flags can overlap with a shared DOI warning.
+
+- **Exit 0** means every candidate could be compared. Check the flagged records even
+  when coverage is complete. A DOI shared by multiple IDs prompts review. Each ID
+  retains its own row, so these counts cannot establish the number of distinct studies.
+- **Exit 1** means coverage is incomplete. Inspect the report for missing or extra IDs,
+  an incompatible stage, conflicting citations or a PMID reassigned across IDs. These
+  records stay out of the table. Titles must match exactly. Check year, authors, journal,
+  abstract, PMID and DOI whenever supplied in multiple files. Only DOI ignores case.
+- **Exit 2** means invalid input or a file error. Check the header, final decisions,
+  dates, distinct reviewer codes, repeated IDs or PMIDs and the destination filename.
+
+Keep the originals and report private. Check each flagged ID against the source,
+then record any agreed decision, rationale and date in a separate file. The tool
+cannot verify reviewer independence, recover historical decisions or settle disagreements.
+
 ### What you'll be cited for
 
 The screening-log file you contribute will be co-authored on any future paper that uses the resulting κ statistic, with a contributor entry in `CITATION.cff`. Master's-thesis-level effort = master's-thesis-level acknowledgement.
