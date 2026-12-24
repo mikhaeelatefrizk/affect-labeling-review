@@ -1,8 +1,9 @@
 """Independent arithmetic check for the 96 fits in estimator_intervals_v1.csv.
 
 Run with Python 3.9+ in any directory. The two CSVs may sit beside this file
-or in a folder given as the single command-line argument. No packages, network,
-imports from the analysis or spreadsheet software are needed.
+or in a folder given as a command-line argument. Add --influence to also check
+study_influence_v1.csv. No packages, network, imports from the analysis or
+spreadsheet software are needed.
 
 This checks the review's stated calculations from d, n1, n2 and design.
 It cannot establish the original extractions, sampling assumptions, independence
@@ -29,6 +30,12 @@ OTHER = (
     "Fitzpatrick 2019 (SCR, healthy controls)",
     "Matejka 2013 (emotion-verb. vs. fact, neg)",
 )
+IDS = {
+    **dict.fromkeys(SHARED, "kircanski2012"), TABIBNIA: "tabibnia2008",
+    OTHER[0]: "niles2015", OTHER[1]: "plaisted2022",
+    OTHER[2]: "fitzpatrick2019", OTHER[3]: "matejka2013",
+}
+CORRELATIONS = (0, 0.25, 0.5, 0.75)
 SMALL = ("q", "hk_lo", "hk_hi", "mkh_lo", "mkh_hi")
 TOL = 1e-12  # Absolute tolerance for values printed to twelve decimal places.
 
@@ -159,7 +166,86 @@ def estimates(g, v):
     return {"DL": dl, "PM": pm, "REML": reml}
 
 
-def compare(folder):
+def mean_limits(g, v, tau2, critical):
+    weights = [1/(variance + tau2) for variance in v]
+    total = math.fsum(weights)
+    mean = math.fsum(a*b for a, b in zip(g, weights))/total
+    half = 1.96/math.sqrt(total)
+    values = dict(g=mean, tau2=tau2, ci_lo=mean-half, ci_hi=mean+half)
+    if critical is not None:
+        q = math.fsum(w*(a-mean)**2 for w, a in zip(weights, g))/(len(g)-1)
+        hk = critical*math.sqrt(q/total)
+        mkh = critical*math.sqrt(max(q, 1.0)/total)
+        values.update(q=q, hk_lo=mean-hk, hk_hi=mean+hk,
+                      mkh_lo=mean-mkh, mkh_hi=mean+mkh)
+    return values
+
+
+def verify_values(key, row, values, tolerance=TOL):
+    maximum = 0.0
+    for field, expected in values.items():
+        error = abs(number(row[field]) - expected)
+        if not math.isfinite(error) or error > tolerance:
+            raise ValueError(f"{key} {field} expected {expected:.14g}, found {row[field]}")
+        maximum = max(maximum, error)
+    return maximum
+
+
+def count_intervals(counts, values):
+    for i, kind in enumerate(("ci", "hk", "mkh")):
+        counts[i] += values[kind + "_lo"] <= 0 <= values[kind + "_hi"]
+
+
+def check_influence(folder, inputs, complete):
+    """Reconstruct every deletion from study labels, never from CSV position."""
+    fields = ("g", "tau2", "ci_lo", "ci_hi") + SMALL
+    keys = ("paired_r", "kircanski_contrast", "method", "omitted_study_id")
+    columns = [side + field for side in ("full_", "without_")
+               for field in ("studies", "contrasts") + fields]
+    saved = {}
+    for row in read_rows(folder / "study_influence_v1.csv", [*keys, "delta_g", *columns]):
+        key = (number(row["paired_r"]), row["kircanski_contrast"],
+               row["method"], row["omitted_study_id"])
+        if key in saved:
+            raise ValueError(f"Duplicate study omission {key}")
+        saved[key] = row
+
+    critical = t_critical(4)
+    counts = {study: [0, 0, 0] for study in IDS.values()}
+    maximum = 0.0
+    checked = 0
+    for r, choice in product(CORRELATIONS, SHARED):
+        names = (choice, TABIBNIA) + OTHER
+        for removed in names:
+            kept = [name for name in names if name != removed]
+            g, v = zip(*(effect(inputs[name], r) for name in kept))
+            for method, tau2 in estimates(g, v).items():
+                key = (r, choice, method, IDS[removed])
+                row = saved.pop(key, None)
+                if row is None:
+                    raise ValueError(f"Missing study omission {key}")
+                for side, size in (("full_", len(names)), ("without_", len(kept))):
+                    if any(int(row[side + field]) != size for field in ("studies", "contrasts")):
+                        raise ValueError(f"Study or contrast count differs in {key}")
+                full = complete[r, choice, method]
+                reduced = mean_limits(g, v, tau2, critical)
+                expected = {"delta_g": reduced["g"] - full["g"]}
+                for field in fields:
+                    expected["full_" + field] = full[field]
+                    expected["without_" + field] = reduced[field]
+                maximum = max(maximum, verify_values(key, row, expected, tolerance=1e-11))
+                count_intervals(counts[IDS[removed]], reduced)
+                checked += 1
+    if saved or checked != 216:
+        raise ValueError("Expected precisely 216 whole-study comparisons")
+    print(f"PASS  {checked} whole-study comparisons, maximum error {maximum:.3g}")
+    print("After omission: intervals including zero (normal, HK, modified HK) per 36 comparisons")
+    for study, numbers in counts.items():
+        print(f"  {study}: {', '.join(map(str, numbers))}")
+    print("Kircanski omission repeats 12 refits across three choices. All rows reuse data.")
+
+
+def compare(folder, *, influence=False):
     inputs = {}
     for row in read_rows(folder / "extracted_effect_sizes.csv",
                          ("study", "d", "n1", "n2", "design")):
@@ -183,7 +269,8 @@ def compare(folder):
     critical = {df: t_critical(df) for df in (4, 5)}
     maximum_error, verified, checked = 0.0, 0, 0
     example = None
-    for r, choice, tag in product((0, 0.25, 0.5, 0.75), ("all_three",) + SHARED, counts):
+    complete = {}
+    for r, choice, tag in product(CORRELATIONS, ("all_three",) + SHARED, counts):
         single = choice != "all_three"
         names = ((choice,) if single else SHARED) + OTHER
         if tag == "included":
@@ -197,36 +284,25 @@ def compare(folder):
                 raise ValueError(f"Missing fit {key}")
             if (int(row["studies"]), int(row["contrasts"])) != (studies, len(g)):
                 raise ValueError(f"Study or contrast count differs in {key}")
-            weights = [1/(variance + tau2) for variance in v]
-            total = math.fsum(weights)
-            mean = math.fsum(a*b for a, b in zip(g, weights))/total
-            half = 1.96/math.sqrt(total)
-            values = dict(g=mean, tau2=tau2, ci_lo=mean-half, ci_hi=mean+half)
+            values = mean_limits(g, v, tau2, critical[studies-1] if single else None)
             if single:
-                df = studies-1
-                q = math.fsum(w*(a-mean)**2 for w, a in zip(weights, g))/df
-                hk = critical[df]*math.sqrt(q/total)
-                mkh = critical[df]*math.sqrt(max(q, 1.0)/total)
-                values.update(q=q, hk_lo=mean-hk, hk_hi=mean+hk,
-                              mkh_lo=mean-mkh, mkh_hi=mean+mkh)
-                for i, bound in enumerate((half, hk, mkh)):
-                    counts[tag][i] += abs(mean) <= bound
+                count_intervals(counts[tag], values)
+                if tag == "included":
+                    complete[r, choice, method] = values
                 if key == (0.5, SHARED[2], "omitted", "DL"):
                     example = values
             elif any(row[field] for field in SMALL):
                 raise ValueError(f"Expected five blank shared-arm fields in {key}")
-            for field, expected in values.items():
-                error = abs(number(row[field]) - expected)
-                if not math.isfinite(error) or error > TOL:
-                    raise ValueError(f"{key} {field} expected {expected:.14g}, found {row[field]}")
-                maximum_error = max(maximum_error, error)
-                checked += 1
+            maximum_error = max(maximum_error, verify_values(key, row, values))
+            checked += len(values)
             verified += 1
 
     if saved or verified != 96 or example is None:
         raise ValueError("The fit grid differs from the 96 expected cases")
     if counts != {"included": [0, 0, 0], "omitted": [0, 20, 28]}:
         raise ValueError(f"The counts differ from the accompanying report: {counts}")
+    if influence:
+        check_influence(folder, inputs, complete)
     print(f"PASS  {verified} fits, {checked} numerical values, maximum error {maximum_error:.3g}")
     print("Zero included in 95% intervals (normal, HK, modified HK), per 36 fits")
     for tag, values in counts.items():
@@ -240,9 +316,11 @@ def compare(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", nargs="?", type=Path, default=Path(__file__).resolve().parent,
-                        help="directory containing both review CSV files")
+                        help="directory containing the review CSV files")
+    parser.add_argument("--influence", action="store_true",
+                        help="also verify the 216 comparisons in study_influence_v1.csv")
     args = parser.parse_args()
     try:
-        compare(args.folder)
+        compare(args.folder, influence=args.influence)
     except (OSError, ArithmeticError, ValueError, csv.Error) as exc:
         parser.exit(1, f"FAIL  {exc}\n")

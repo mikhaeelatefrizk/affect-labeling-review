@@ -25,6 +25,12 @@ the unresolved extraction.
 
 **How much does the interval method matter?** In a [post hoc analysis](meta-analysis/README.md#compare-estimators-and-confidence-intervals) with one comparison per study, the six-study estimates excluded zero across the interval methods checked. When the unresolved Tabibnia comparison was omitted, 28 of 36 modified Knapp–Hartung intervals included zero. None of the corresponding normal intervals did. These fits reuse the same studies. The counts cannot measure the probability of a true effect.
 
+**Could the mean look stable while uncertainty changes?** The
+[whole-study checks](meta-analysis/README.md#check-whole-study-influence)
+remove each study in turn. In the worked example, omitting Matejka moves
+the pooled estimate by just −0.0011, yet the modified 95% confidence interval
+widens to include zero.
+
 **Correction since the archived preprint.** The earlier regression reported the slope’s p-value for the intercept. The corrected exploratory intercept test gives p = .0052. Few studies, shared comparisons and dependence between standardized effects and standard errors limit interpretation. This diagnostic cannot establish publication bias. The pooled estimate is unchanged. See [methods and sources](docs/methodology-deep-dive.md).
 
 ## Trace a result to its source
@@ -72,6 +78,8 @@ python -I -B meta-analysis/check_intervals.py
 The [standalone check](meta-analysis/README.md#check-the-arithmetic-offline)
 recalculates 96 fits from the recorded effect sizes, sample sizes and designs.
 It needs two CSV files and no network connection. It leaves both files unchanged.
+Add `--influence` to check the 216 whole-study comparisons in
+[`study_influence_v1.csv`](meta-analysis/study_influence_v1.csv) as well.
 A match verifies arithmetic under the stated assumptions. The study extractions
 and risk-of-bias judgments still require review.
 
@@ -85,7 +93,7 @@ python -B -m unittest discover -s tests
 python scripts/reproduce.py verify
 ```
 
-The verifier rebuilds in a temporary directory, compares sixteen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
+The verifier rebuilds in a temporary directory, compares seventeen text outputs byte for byte and checks the format of eight figure files. It leaves your working files intact. To update saved outputs intentionally, run `python scripts/reproduce.py build`. Figures can render differently across systems.
 
 [Reproduction guide](docs/reproducibility-guide.md) · [Analysis code](meta-analysis/) · [Search strategy](data/searches/search_strategy.md) · [Risk of bias](supplementary/) · [PRISMA checklist](prisma/PRISMA_2020_checklist.md) · [Guides for readers](docs/)
 

@@ -31,13 +31,16 @@ class ReproductionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "leave_one_study_out"):
             reproduce.verify(self.saved, self.new)
 
-    def test_stale_estimator_intervals_are_rejected(self):
-        path = self.saved / "meta-analysis/estimator_intervals_v1.csv"
-        self.assertTrue(path.exists())
-        path.write_bytes(b"out of date")
-        with self.assertRaisesRegex(ValueError, "estimator_intervals_v1.csv"):
-            reproduce.verify(self.saved, self.new)
-        self.assertEqual(path.read_bytes(), b"out of date")
+    def test_stale_estimator_and_influence_tables_are_rejected(self):
+        for name in ("estimator_intervals_v1.csv", "study_influence_v1.csv"):
+            with self.subTest(name=name):
+                path = self.saved / "meta-analysis" / name
+                original = path.read_bytes()
+                path.write_bytes(b"out of date")
+                with self.assertRaisesRegex(ValueError, name):
+                    reproduce.verify(self.saved, self.new)
+                self.assertEqual(path.read_bytes(), b"out of date")
+                path.write_bytes(original)
 
     def test_stale_sensitivity_table_fails_verification(self):
         path = self.saved / "meta-analysis/assumption_sensitivity.csv"
