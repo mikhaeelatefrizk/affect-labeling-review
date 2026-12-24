@@ -72,6 +72,10 @@ with GitHub’s **Download raw file** button. Open the saved HTML file in a brow
 Try the two fictional examples, then [inspect your comparison report](docs/extending-the-corpus.md#read-the-report-offline).
 The reader runs locally. Keep reports private.
 
+For a team discussion, [make a worksheet of flagged records](docs/screening-worksheet.md).
+It checks the report against the three original files, keeps both votes and
+leaves the final decision to the reviewers.
+
 One reviewer screened the papers. The [written protocol](prereg/PROSPERO_preregistration.md) proposed two reviewers and was never submitted to PROSPERO. There is no inter-rater agreement estimate.
 
 - The [original PRISMA flow](prisma/prisma_counts.csv) reports 100 inclusions. The original paper-level log is unavailable. The [curated list](data/screening/included_papers.csv) identifies 22 papers.
